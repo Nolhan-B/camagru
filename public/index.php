@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+session_start();
+
 require __DIR__ . '/../src/Database.php';
 require __DIR__ . '/../src/helpers.php';
 
@@ -11,6 +13,15 @@ $routes = [
     },
     'GET /login' => function () {
         echo 'Page login';
+    },
+    'GET /test' => function () {
+        echo ps('<script>alert(1)</script>') . '<br>';
+        echo get_csrf_token() . '<br>';
+        echo get_csrf_token();
+    },
+    'POST /test' => function () {
+        csrf_check();
+        echo 'OK';
     },
 ];
 
