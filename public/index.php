@@ -9,19 +9,10 @@ require __DIR__ . '/../src/helpers.php';
 
 $routes = [
     'GET /' => function () {
-        echo 'Accueil';
+        render('home', ['title' => 'Acceuil']);
     },
     'GET /login' => function () {
         echo 'Page login';
-    },
-    'GET /test' => function () {
-        echo ps('<script>alert(1)</script>') . '<br>';
-        echo get_csrf_token() . '<br>';
-        echo get_csrf_token();
-    },
-    'POST /test' => function () {
-        csrf_check();
-        echo 'OK';
     },
 ];
 
@@ -36,5 +27,5 @@ if (array_key_exists($key, $routes)) {
     $routes[$key]();
 } else {
     http_response_code(404);
-    echo 'Page Introuvable';
+    render('404');
 }
