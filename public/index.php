@@ -6,6 +6,8 @@ session_start();
 
 require __DIR__ . '/../src/Database.php';
 require __DIR__ . '/../src/helpers.php';
+require __DIR__ . '/../src/Models/User.php';
+require __DIR__ . '/../src/Repositories/UserRepository.php';
 
 $routes = [
     'GET /' => function () {
@@ -13,6 +15,9 @@ $routes = [
     },
     'GET /login' => function () {
         echo 'Page login';
+    },
+    'GET /register' => function () {
+        render('register');
     },
 ];
 
