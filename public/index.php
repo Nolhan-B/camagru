@@ -8,16 +8,19 @@ require __DIR__ . '/../src/Database.php';
 require __DIR__ . '/../src/helpers.php';
 require __DIR__ . '/../src/Models/User.php';
 require __DIR__ . '/../src/Repositories/UserRepository.php';
+require __DIR__ . '/../src/Validators/UserValidator.php';
+require __DIR__ . '/../src/Mailer.php';
+require __DIR__ . '/../src/Controllers/AuthController.php';
 
 $routes = [
     'GET /' => function () {
         render('home', ['title' => 'Acceuil']);
     },
+    'GET /register' => [AuthController::class, 'showRegister'],
+    'POST /register' => [AuthController::class, 'register'],
+    'GET /verify' => [AuthController::class, 'verify'],
     'GET /login' => function () {
         echo 'Page login';
-    },
-    'GET /register' => function () {
-        render('register');
     },
 ];
 

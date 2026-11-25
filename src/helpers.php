@@ -35,6 +35,16 @@ function csrf_check(): void
     }
 }
 
+/**
+ * $_POST/$_GET values can be arrays (name[]=x): only accept real strings.
+ */
+function input_string(array $source, string $key): string
+{
+    $value = $source[$key] ?? '';
+
+    return is_string($value) ? $value : '';
+}
+
 function render(string $view, array $data = []): void
 {
     extract($data, EXTR_SKIP);
