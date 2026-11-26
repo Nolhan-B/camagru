@@ -6,6 +6,8 @@ final class AuthController
 {
     // SQLSTATE for an integrity constraint violation (here: a UNIQUE key)
     private const SQLSTATE_DUPLICATE = '23000';
+    // password_hash('camagru-dummy-password', PASSWORD_DEFAULT): same cost as real hashes
+    private const DUMMY_HASH = '$2y$10$H9HZlwr16j5D9V.OvrY8xOEWOBB/JyiV93McKHHx1lr0zsgoyaxnq';
 
     public static function showRegister(): void
     {
@@ -89,6 +91,59 @@ final class AuthController
         ]);
     }
 
+    public static function showLogin(): void
+    {
+        self::redirectIfLoggedIn();
+        render('login', ['title' => 'Connexion']);
+    }
+
+    public static function login(): void
+    {
+        self::redirectIfLoggedIn();
+        csrf_check();
+
+        $username = trim(input_string($_POST, 'username'));
+        $password = input_string($_POST, 'password');
+
+        $user = $username !== '' ? UserRepository::findByUsername($username) : null;
+        // Always run password_verify, even for an unknown user: otherwise the
+        // response time tells an attacker which usernames exist.
+        $hash = $user?->passwordHash ?? self::DUMMY_HASH;
+        $passwordOk = password_verify($password, $hash);
+
+        if ($user === null || !$passwordOk) {
+            self::renderLoginForm('Nom d\'utilisateur ou mot de passe incorrect.', $username, 401);
+            return;
+        }
+        if (!$user->isVerified) {
+            self::renderLoginForm('Confirme ton adresse email avant de te connecter.', $username, 403);
+            return;
+        }
+
+        // New session id on privilege change: prevents session fixation
+        session_regenerate_id(true);
+        $_SESSION['user_id'] = $user->id;
+        redirect('/');
+    }
+
+    public static function logout(): void
+    {
+        csrf_check();
+
+        $_SESSION = [];
+        $params = session_get_cookie_params();
+        setcookie(session_name(), '', [
+            'expires' => time() - 3600,
+            'path' => $params['path'],
+            'domain' => $params['domain'],
+            'secure' => $params['secure'],
+            'httponly' => $params['httponly'],
+            'samesite' => $params['samesite'],
+        ]);
+        session_destroy();
+        redirect('/');
+    }
+
     private static function redirectIfLoggedIn(): void
     {
         if (isset($_SESSION['user_id'])) {
@@ -100,5 +155,11 @@ final class AuthController
     {
         http_response_code(422);
         render('register', ['title' => 'Inscription', 'errors' => $errors, 'old' => $old]);
+    }
+
+    private static function renderLoginForm(string $error, string $username, int $status): void
+    {
+        http_response_code($status);
+        render('login', ['title' => 'Connexion', 'error' => $error, 'oldUsername' => $username]);
     }
 }

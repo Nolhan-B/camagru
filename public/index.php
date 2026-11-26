@@ -19,9 +19,9 @@ $routes = [
     'GET /register' => [AuthController::class, 'showRegister'],
     'POST /register' => [AuthController::class, 'register'],
     'GET /verify' => [AuthController::class, 'verify'],
-    'GET /login' => function () {
-        echo 'Page login';
-    },
+    'GET /login' => [AuthController::class, 'showLogin'],
+    'POST /login' => [AuthController::class, 'login'],
+    'POST /logout' => [AuthController::class, 'logout'],
 ];
 
 $method = $_SERVER['REQUEST_METHOD'];
