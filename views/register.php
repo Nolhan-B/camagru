@@ -4,6 +4,7 @@ $old = $old ?? [];
 ?>
 <section class="auth-card">
     <h1>Inscription</h1>
+    <p class="auth-subtitle">Crée ton compte pour publier et commenter des photos.</p>
 
     <?php if (isset($errors['global'])): ?>
         <p class="alert alert-error"><?= ps($errors['global']) ?></p>
