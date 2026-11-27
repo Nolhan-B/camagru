@@ -14,7 +14,7 @@ require __DIR__ . '/../src/Controllers/AuthController.php';
 
 $routes = [
     'GET /' => function () {
-        render('home', ['title' => 'Acceuil']);
+        render('home', ['title' => 'Accueil']);
     },
     'GET /register' => [AuthController::class, 'showRegister'],
     'POST /register' => [AuthController::class, 'register'],
