@@ -1,0 +1,67 @@
+# Shared helpers for the end-to-end shell tests (sourced, not executed).
+
+BASE=${BASE:-http://localhost:8080}
+MAILPIT=${MAILPIT:-http://localhost:8025}
+JAR=$(mktemp)
+trap 'rm -f "$JAR"' EXIT
+FAILURES=0
+
+check() {
+    if [ "$2" = "$3" ]; then
+        echo "  ok   $1"
+    else
+        echo "  FAIL $1 (attendu $3, obtenu $2)"
+        FAILURES=$((FAILURES + 1))
+    fi
+}
+
+# GET a page and extract the CSRF token from the form
+csrf() {
+    curl -s -b "$JAR" -c "$JAR" "$BASE$1" | sed -n 's/.*name="csrf" value="\([a-f0-9]*\)".*/\1/p' | head -n 1
+}
+
+# POST a form, print the HTTP status
+post() {
+    path=$1
+    shift
+    curl -s -o /dev/null -w '%{http_code}' -b "$JAR" -c "$JAR" "$@" "$BASE$path"
+}
+
+# GET a path without cookies, print the HTTP status
+status() {
+    curl -s -o /dev/null -w '%{http_code}' "$BASE$1"
+}
+
+# Extract the first link matching $1 (a path like /verify) from the latest email, as a path
+latest_mail_path() {
+    link=$(curl -s "$MAILPIT/api/v1/message/latest" | grep -o "http[^\" \\\\]*$1?token=[a-f0-9]*" | head -n 1)
+    echo "${link#"$BASE"}"
+}
+
+# Run SQL against the test database
+sql() {
+    docker compose exec -T db sh -c 'mariadb -N -u"$MARIADB_USER" -p"$MARIADB_PASSWORD" "$MARIADB_DATABASE"' <<SQL
+$1
+SQL
+}
+
+# Register and verify a fresh account: sets USER, EMAIL, PASS
+create_verified_user() {
+    USER="${1:-test}_$(date +%s)_$$"
+    EMAIL="$USER@example.com"
+    PASS="Password1"
+    token=$(csrf /register)
+    post /register -d "csrf=$token" -d "username=$USER" -d "email=$EMAIL" \
+        -d "password=$PASS" -d "password_confirm=$PASS" > /dev/null
+    curl -s -o /dev/null "$BASE$(latest_mail_path /verify)"
+}
+
+finish() {
+    echo
+    if [ "$FAILURES" -eq 0 ]; then
+        echo "Tous les tests passent."
+    else
+        echo "$FAILURES test(s) en échec."
+        exit 1
+    fi
+}

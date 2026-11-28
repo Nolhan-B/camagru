@@ -2,36 +2,11 @@
 # End-to-end auth flow against the running stack (make up first).
 # Usage: sh tests/auth_flow.sh
 
-BASE=${BASE:-http://localhost:8080}
-MAILPIT=${MAILPIT:-http://localhost:8025}
-JAR=$(mktemp)
-trap 'rm -f "$JAR"' EXIT
+. "$(dirname "$0")/lib.sh"
 
 USER="test_$(date +%s)"
 EMAIL="$USER@example.com"
 PASS="Password1"
-FAILURES=0
-
-check() {
-    if [ "$2" = "$3" ]; then
-        echo "  ok   $1"
-    else
-        echo "  FAIL $1 (attendu $3, obtenu $2)"
-        FAILURES=$((FAILURES + 1))
-    fi
-}
-
-# GET a page and extract the CSRF token from the form
-csrf() {
-    curl -s -b "$JAR" -c "$JAR" "$BASE$1" | sed -n 's/.*name="csrf" value="\([a-f0-9]*\)".*/\1/p' | head -n 1
-}
-
-# POST a form, print the HTTP status
-post() {
-    path=$1
-    shift
-    curl -s -o /dev/null -w '%{http_code}' -b "$JAR" -c "$JAR" "$@" "$BASE$path"
-}
 
 echo "inscription"
 TOKEN=$(csrf /register)
@@ -69,10 +44,4 @@ check "logout sans CSRF -> 403" "$(post /logout -d "csrf=")" 403
 check "logout -> 302" "$(post /logout -d "csrf=$TOKEN")" 302
 check "/login accessible après logout" "$(curl -s -o /dev/null -w '%{http_code}' -b "$JAR" "$BASE/login")" 200
 
-echo
-if [ "$FAILURES" -eq 0 ]; then
-    echo "Tous les tests passent."
-else
-    echo "$FAILURES test(s) en échec."
-    exit 1
-fi
+finish

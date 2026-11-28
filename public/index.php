@@ -11,6 +11,7 @@ require __DIR__ . '/../src/Repositories/UserRepository.php';
 require __DIR__ . '/../src/Validators/UserValidator.php';
 require __DIR__ . '/../src/Mailer.php';
 require __DIR__ . '/../src/Controllers/AuthController.php';
+require __DIR__ . '/../src/Controllers/PasswordResetController.php';
 
 $routes = [
     'GET /' => function () {
@@ -22,6 +23,10 @@ $routes = [
     'GET /login' => [AuthController::class, 'showLogin'],
     'POST /login' => [AuthController::class, 'login'],
     'POST /logout' => [AuthController::class, 'logout'],
+    'GET /forgot-password' => [PasswordResetController::class, 'showForgot'],
+    'POST /forgot-password' => [PasswordResetController::class, 'forgot'],
+    'GET /reset-password' => [PasswordResetController::class, 'showReset'],
+    'POST /reset-password' => [PasswordResetController::class, 'reset'],
 ];
 
 $method = $_SERVER['REQUEST_METHOD'];

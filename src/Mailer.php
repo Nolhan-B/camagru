@@ -18,14 +18,31 @@ final class Mailer
 
     public static function sendVerification(string $to, string $username, string $token): bool
     {
-        // APP_URL comes from .env: never build links from the Host header,
-        // an attacker could forge it and get a link to his own domain.
-        $link = rtrim((string) getenv('APP_URL'), '/') . '/verify?token=' . $token;
+        $link = self::url('/verify?token=' . $token);
         $body = "Bonjour $username,\n\n"
             . "Merci pour ton inscription sur Camagru. Confirme ton adresse email en ouvrant ce lien :\n\n"
             . "$link\n\n"
             . "Si tu n'es pas à l'origine de cette inscription, ignore cet email.\n";
 
         return self::send($to, 'Confirme ton compte Camagru', $body);
+    }
+
+    public static function sendPasswordReset(string $to, string $username, string $token): bool
+    {
+        $link = self::url('/reset-password?token=' . $token);
+        $body = "Bonjour $username,\n\n"
+            . "Tu as demandé à réinitialiser ton mot de passe Camagru. Ouvre ce lien pour en choisir un nouveau :\n\n"
+            . "$link\n\n"
+            . "Ce lien est valable 1 heure et ne peut servir qu'une fois.\n"
+            . "Si tu n'es pas à l'origine de cette demande, ignore cet email : ton mot de passe ne change pas.\n";
+
+        return self::send($to, 'Réinitialise ton mot de passe Camagru', $body);
+    }
+
+    // APP_URL comes from .env: never build links from the Host header,
+    // an attacker could forge it and get a link to his own domain.
+    private static function url(string $path): string
+    {
+        return rtrim((string) getenv('APP_URL'), '/') . $path;
     }
 }

@@ -55,6 +55,43 @@ final class UserRepository
     }
 
     /**
+     * Expiry is computed by the database (NOW()), so PHP and MariaDB
+     * timezones can never disagree.
+     */
+    public static function setResetToken(int $id, string $tokenHash): void
+    {
+        $stmt = Database::get()->prepare(
+            'UPDATE users SET reset_token = ?, reset_expires = NOW() + INTERVAL 1 HOUR WHERE id = ?',
+        );
+        $stmt->execute([$tokenHash, $id]);
+    }
+
+    public static function findByValidResetToken(string $tokenHash): ?User
+    {
+        $stmt = Database::get()->prepare(
+            'SELECT ' . self::COLUMNS . ' FROM users WHERE reset_token = ? AND reset_expires > NOW() LIMIT 1',
+        );
+        $stmt->execute([$tokenHash]);
+        $row = $stmt->fetch();
+
+        return $row ? User::fromRow($row) : null;
+    }
+
+    /**
+     * Returns false if the token is unknown, expired or already used.
+     */
+    public static function resetPassword(string $tokenHash, string $passwordHash): bool
+    {
+        $stmt = Database::get()->prepare(
+            'UPDATE users SET password_hash = ?, reset_token = NULL, reset_expires = NULL
+             WHERE reset_token = ? AND reset_expires > NOW()',
+        );
+        $stmt->execute([$passwordHash, $tokenHash]);
+
+        return $stmt->rowCount() === 1;
+    }
+
+    /**
      * $column is never user input: only the hardcoded names above are passed.
      */
     private static function findOneBy(string $column, string|int $value): ?User

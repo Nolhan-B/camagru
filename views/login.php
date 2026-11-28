@@ -25,5 +25,6 @@
         <button type="submit" class="btn btn-block">Se connecter</button>
     </form>
 
+    <p class="auth-switch"><a href="/forgot-password">Mot de passe oublié ?</a></p>
     <p class="auth-switch">Pas encore de compte ? <a href="/register">S'inscrire</a></p>
 </section>
