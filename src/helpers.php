@@ -66,3 +66,51 @@ function uuid_v4(): string
 
     return vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($bytes), 4));
 }
+
+/**
+ * The logged-in user, or null. Cached for the request; a session pointing
+ * to a deleted account is cleared.
+ */
+function current_user(): ?User
+{
+    static $user = null;
+    static $loaded = false;
+
+    if (!$loaded) {
+        $loaded = true;
+        $id = $_SESSION['user_id'] ?? null;
+        $user = is_int($id) ? UserRepository::findById($id) : null;
+        if ($user === null) {
+            unset($_SESSION['user_id']);
+        }
+    }
+    return $user;
+}
+
+function require_login(): User
+{
+    $user = current_user();
+    if ($user === null) {
+        redirect('/login');
+    }
+    return $user;
+}
+
+/**
+ * One-shot message shown on the next page (Post/Redirect/Get).
+ */
+function flash(string $type, string $message): void
+{
+    $_SESSION['flash'] = ['type' => $type, 'message' => $message];
+}
+
+/**
+ * @return array{type: string, message: string}|null
+ */
+function take_flash(): ?array
+{
+    $flash = $_SESSION['flash'] ?? null;
+    unset($_SESSION['flash']);
+
+    return is_array($flash) ? $flash : null;
+}

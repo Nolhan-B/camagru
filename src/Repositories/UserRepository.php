@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 final class UserRepository
 {
-    private const COLUMNS = 'id, uuid, username, email, password_hash, is_verified, notify_comments';
+    private const COLUMNS = 'id, uuid, username, email, password_hash, is_verified, notify_comments, pending_email';
 
     public static function findById(int $id): ?User
     {
@@ -46,12 +46,53 @@ final class UserRepository
         return (int) $db->lastInsertId();
     }
 
-    public static function markVerified(int $id): void
+    /**
+     * Confirms the account, and swaps in the pending email if this token
+     * came from an email change. Throws a duplicate-key PDOException if the
+     * pending email was taken by another account in the meantime.
+     */
+    public static function confirmEmail(int $id): void
     {
         $stmt = Database::get()->prepare(
-            'UPDATE users SET is_verified = TRUE, verify_token = NULL WHERE id = ?',
+            'UPDATE users SET is_verified = TRUE, verify_token = NULL,
+                email = COALESCE(pending_email, email), pending_email = NULL
+             WHERE id = ?',
         );
         $stmt->execute([$id]);
+    }
+
+    public static function updateUsername(int $id, string $username): void
+    {
+        $stmt = Database::get()->prepare('UPDATE users SET username = ? WHERE id = ?');
+        $stmt->execute([$username, $id]);
+    }
+
+    /**
+     * The current email stays active until the new one is confirmed via /verify.
+     */
+    public static function requestEmailChange(int $id, string $pendingEmail, string $verifyTokenHash): void
+    {
+        $stmt = Database::get()->prepare(
+            'UPDATE users SET pending_email = ?, verify_token = ? WHERE id = ?',
+        );
+        $stmt->execute([$pendingEmail, $verifyTokenHash, $id]);
+    }
+
+    /**
+     * Also invalidates any pending reset link: it was issued for the old password.
+     */
+    public static function updatePassword(int $id, string $passwordHash): void
+    {
+        $stmt = Database::get()->prepare(
+            'UPDATE users SET password_hash = ?, reset_token = NULL, reset_expires = NULL WHERE id = ?',
+        );
+        $stmt->execute([$passwordHash, $id]);
+    }
+
+    public static function updateNotifyComments(int $id, bool $notify): void
+    {
+        $stmt = Database::get()->prepare('UPDATE users SET notify_comments = ? WHERE id = ?');
+        $stmt->execute([$notify ? 1 : 0, $id]);
     }
 
     /**

@@ -12,6 +12,7 @@ final class User
         public readonly string $passwordHash,
         public readonly bool $isVerified,
         public readonly bool $notifyComments,
+        public readonly ?string $pendingEmail,
     ) {}
 
     public static function fromRow(array $row): self
@@ -24,6 +25,7 @@ final class User
             $row['password_hash'],
             (bool) $row['is_verified'],
             (bool) $row['notify_comments'],
+            $row['pending_email'],
         );
     }
 }

@@ -27,6 +27,18 @@ final class Mailer
         return self::send($to, 'Confirme ton compte Camagru', $body);
     }
 
+    public static function sendEmailChange(string $to, string $username, string $token): bool
+    {
+        $link = self::url('/verify?token=' . $token);
+        $body = "Bonjour $username,\n\n"
+            . "Tu as demandé à utiliser cette adresse pour ton compte Camagru. Confirme-la en ouvrant ce lien :\n\n"
+            . "$link\n\n"
+            . "Tant que tu ne l'as pas confirmée, ton ancienne adresse reste active.\n"
+            . "Si tu n'es pas à l'origine de cette demande, ignore cet email.\n";
+
+        return self::send($to, 'Confirme ta nouvelle adresse email', $body);
+    }
+
     public static function sendPasswordReset(string $to, string $username, string $token): bool
     {
         $link = self::url('/reset-password?token=' . $token);

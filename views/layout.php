@@ -13,7 +13,7 @@
             <a href="/" class="brand">Camagru</a>
             <nav class="nav">
                 <a href="/">Galerie</a>
-                <?php if (isset($_SESSION['user_id'])): ?>
+                <?php if (current_user() !== null): ?>
                     <a href="/editor">Créer</a>
                     <a href="/profile">Profil</a>
                     <form method="post" action="/logout" class="nav-logout">
@@ -29,6 +29,9 @@
     </header>
 
     <main class="container site-main">
+        <?php if (($flash = take_flash()) !== null): ?>
+            <p class="alert alert-<?= $flash['type'] === 'success' ? 'success' : 'error' ?> flash"><?= ps($flash['message']) ?></p>
+        <?php endif; ?>
         <?= $content ?>
     </main>
 

@@ -8,6 +8,7 @@ CREATE TABLE users (
     password_hash   VARCHAR(255) NOT NULL,
     is_verified     BOOLEAN      NOT NULL DEFAULT FALSE,
     verify_token    CHAR(64)     NULL,
+    pending_email   VARCHAR(255) NULL,
     reset_token     CHAR(64)     NULL,
     reset_expires   DATETIME     NULL,
     notify_comments BOOLEAN      NOT NULL DEFAULT TRUE,

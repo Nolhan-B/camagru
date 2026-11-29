@@ -56,6 +56,17 @@ create_verified_user() {
     curl -s -o /dev/null "$BASE$(latest_mail_path /verify)"
 }
 
+# Log in with the cookie jar, print the HTTP status
+login_as() {
+    token=$(csrf /login)
+    post /login -d "csrf=$token" -d "username=$1" --data-urlencode "password=$2"
+}
+
+# Single value from the users table for $USER
+user_field() {
+    sql "SELECT COALESCE($1, 'NULL') FROM users WHERE username = '$USER'" | tr -d '[:space:]'
+}
+
 finish() {
     echo
     if [ "$FAILURES" -eq 0 ]; then

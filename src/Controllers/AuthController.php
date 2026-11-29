@@ -5,7 +5,7 @@ declare(strict_types=1);
 final class AuthController
 {
     // SQLSTATE for an integrity constraint violation (here: a UNIQUE key)
-    private const SQLSTATE_DUPLICATE = '23000';
+    public const SQLSTATE_DUPLICATE = '23000';
     // password_hash('camagru-dummy-password', PASSWORD_DEFAULT): same cost as real hashes
     private const DUMMY_HASH = '$2y$10$H9HZlwr16j5D9V.OvrY8xOEWOBB/JyiV93McKHHx1lr0zsgoyaxnq';
 
@@ -82,7 +82,30 @@ final class AuthController
             return;
         }
 
-        UserRepository::markVerified($user->id);
+        try {
+            UserRepository::confirmEmail($user->id);
+        } catch (PDOException $e) {
+            // The new email was confirmed by another account in the meantime
+            if ($e->getCode() !== self::SQLSTATE_DUPLICATE) {
+                throw $e;
+            }
+            http_response_code(409);
+            render('message', [
+                'title' => 'Adresse déjà utilisée',
+                'message' => 'Cette adresse email est maintenant utilisée par un autre compte.',
+            ]);
+            return;
+        }
+
+        if ($user->pendingEmail !== null) {
+            render('message', [
+                'title' => 'Email modifié',
+                'message' => 'Ta nouvelle adresse email est confirmée.',
+                'link' => '/profile',
+                'linkLabel' => 'Retour au profil',
+            ]);
+            return;
+        }
         render('message', [
             'title' => 'Compte confirmé',
             'message' => 'Ton adresse email est confirmée, tu peux maintenant te connecter.',

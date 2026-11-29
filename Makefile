@@ -20,7 +20,7 @@ db:
 	$(DC) exec db sh -c 'mariadb -u"$$MARIADB_USER" -p"$$MARIADB_PASSWORD" "$$MARIADB_DATABASE"'
 
 clean: down
-	$(DC) run --rm --no-deps --entrypoint sh -v ./data:/data db -c 'rm -rf /data/db /data/uploads'
+	$(DC) run --rm --no-deps --entrypoint sh -v "$(CURDIR)/data:/data" db -c 'rm -rf /data/db /data/uploads'
 
 fclean: clean
 	$(DC) down --rmi local --volumes
