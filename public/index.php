@@ -7,17 +7,26 @@ session_start();
 require __DIR__ . '/../src/Database.php';
 require __DIR__ . '/../src/helpers.php';
 require __DIR__ . '/../src/Models/User.php';
+require __DIR__ . '/../src/Models/Image.php';
+require __DIR__ . '/../src/Models/Comment.php';
 require __DIR__ . '/../src/Repositories/UserRepository.php';
+require __DIR__ . '/../src/Repositories/ImageRepository.php';
+require __DIR__ . '/../src/Repositories/LikeRepository.php';
+require __DIR__ . '/../src/Repositories/CommentRepository.php';
 require __DIR__ . '/../src/Validators/UserValidator.php';
+require __DIR__ . '/../src/Validators/CommentValidator.php';
 require __DIR__ . '/../src/Mailer.php';
 require __DIR__ . '/../src/Controllers/AuthController.php';
 require __DIR__ . '/../src/Controllers/PasswordResetController.php';
 require __DIR__ . '/../src/Controllers/ProfileController.php';
+require __DIR__ . '/../src/Controllers/GalleryController.php';
+require __DIR__ . '/../src/Controllers/ImageController.php';
 
 $routes = [
-    'GET /' => function () {
-        render('home', ['title' => 'Accueil']);
-    },
+    'GET /' => [GalleryController::class, 'index'],
+    'GET /image' => [ImageController::class, 'show'],
+    'POST /image/like' => [ImageController::class, 'toggleLike'],
+    'POST /image/comment' => [ImageController::class, 'comment'],
     'GET /register' => [AuthController::class, 'showRegister'],
     'POST /register' => [AuthController::class, 'register'],
     'GET /verify' => [AuthController::class, 'verify'],
@@ -45,6 +54,5 @@ $key = "$method $path";
 if (array_key_exists($key, $routes)) {
     $routes[$key]();
 } else {
-    http_response_code(404);
-    render('404');
+    not_found();
 }

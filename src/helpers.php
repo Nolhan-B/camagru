@@ -47,15 +47,23 @@ function input_string(array $source, string $key): string
 
 function render(string $view, array $data = []): void
 {
+    $content = render_partial($view, $data);
+    $title = $data['title'] ?? null;
+
+    require __DIR__ . '/../views/layout.php';
+}
+
+/**
+ * Renders a view without the layout and returns the HTML.
+ */
+function render_partial(string $view, array $data = []): string
+{
     extract($data, EXTR_SKIP);
 
     ob_start();
-
     require __DIR__ . '/../views/' . $view . '.php';
 
-    $content = ob_get_clean();
-
-    require __DIR__ . '/../views/layout.php';
+    return (string) ob_get_clean();
 }
 
 function uuid_v4(): string
@@ -113,4 +121,34 @@ function take_flash(): ?array
     unset($_SESSION['flash']);
 
     return is_array($flash) ? $flash : null;
+}
+
+function is_uuid(string $value): bool
+{
+    return preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/D', $value) === 1;
+}
+
+/**
+ * Images are stored as data/uploads/<uuid>.png and served by nginx under /uploads/.
+ */
+function image_path(string $uuid): string
+{
+    return __DIR__ . '/../data/uploads/' . $uuid . '.png';
+}
+
+function image_url(string $uuid): string
+{
+    return '/uploads/' . $uuid . '.png';
+}
+
+function format_date(string $datetime): string
+{
+    return date('d/m/Y à H:i', strtotime($datetime));
+}
+
+function not_found(): never
+{
+    http_response_code(404);
+    render('404', ['title' => 'Page introuvable']);
+    exit();
 }

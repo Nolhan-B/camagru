@@ -1,0 +1,93 @@
+#!/bin/sh
+# End-to-end gallery, likes, comments and notifications (make up first).
+# Usage: sh tests/gallery.sh
+
+. "$(dirname "$0")/lib.sh"
+
+create_verified_user author
+AUTHOR=$USER
+AUTHOR_EMAIL=$EMAIL
+IMAGE=$(seed_image "$AUTHOR")
+create_verified_user fan
+
+image_page() {
+    curl -s -b "$JAR" -c "$JAR" "$BASE/image?id=$IMAGE"
+}
+likes() {
+    sql "SELECT COUNT(*) FROM likes l JOIN images i ON i.id = l.image_id WHERE i.uuid = '$IMAGE'" | tr -d '[:space:]'
+}
+comments() {
+    sql "SELECT COUNT(*) FROM comments c JOIN images i ON i.id = c.image_id WHERE i.uuid = '$IMAGE'" | tr -d '[:space:]'
+}
+
+echo "galerie publique"
+check "GET / -> 200" "$(status /)" 200
+check "image listée" "$(curl -s "$BASE/" | grep -c "/image?id=$IMAGE")" 1
+FIRST=$(curl -s "$BASE/" | grep -o '/image?id=[0-9a-f-]*' | head -n 1)
+check "la plus récente en premier" "$FIRST" "/image?id=$IMAGE"
+check "fichier servi" "$(status "/uploads/$IMAGE.png")" 200
+
+echo "page image"
+check "image existante -> 200" "$(status "/image?id=$IMAGE")" 200
+check "id invalide -> 404" "$(status '/image?id=nope')" 404
+check "id manquant -> 404" "$(status /image)" 404
+check "id en tableau -> 404" "$(status '/image?id[]=x')" 404
+check "uuid inconnu -> 404" "$(status '/image?id=00000000-0000-4000-8000-000000000000')" 404
+check "injection SQL -> 404" "$(status "/image?id=%27%20OR%201%3D1%20--")" 404
+check "visiteur : pas de bouton like" "$(image_page | grep -c 'action="/image/like"')" 0
+check "visiteur : pas de formulaire de commentaire" "$(image_page | grep -c 'action="/image/comment"')" 0
+check "visiteur : like -> 302 login" "$(post /image/like -d "id=$IMAGE")" 302
+check "visiteur : commentaire -> 302 login" "$(post /image/comment -d "id=$IMAGE" -d "content=hey")" 302
+check "aucun like enregistré" "$(likes)" 0
+
+echo "likes"
+login_as "$USER" "$PASS" > /dev/null
+TOKEN=$(csrf "/image?id=$IMAGE")
+check "sans CSRF -> 403" "$(post /image/like -d "id=$IMAGE")" 403
+check "image inconnue -> 404" "$(post /image/like -d "csrf=$TOKEN" -d "id=00000000-0000-4000-8000-000000000000")" 404
+check "like -> 302" "$(post /image/like -d "csrf=$TOKEN" -d "id=$IMAGE")" 302
+check "1 like en base" "$(likes)" 1
+check "bouton « Aimé »" "$(image_page | grep -c 'aria-pressed="true"')" 1
+check "compteur dans la galerie" "$(curl -s "$BASE/" | tr -d '\n' | grep -o "id=$IMAGE.*" | grep -o '♥ [0-9]*' | head -n 1)" "♥ 1"
+check "second clic -> 302" "$(post /image/like -d "csrf=$TOKEN" -d "id=$IMAGE")" 302
+check "like retiré" "$(likes)" 0
+
+echo "commentaires"
+check "sans CSRF -> 403" "$(post /image/comment -d "id=$IMAGE" -d "content=hey")" 403
+check "vide -> 422" "$(post /image/comment -d "csrf=$TOKEN" -d "id=$IMAGE" -d "content=")" 422
+check "espaces seuls -> 422" "$(post /image/comment -d "csrf=$TOKEN" -d "id=$IMAGE" --data-urlencode "content=   ")" 422
+check "en tableau -> 422" "$(post /image/comment -d "csrf=$TOKEN" -d "id=$IMAGE" -d "content[]=x")" 422
+check "1001 caractères -> 422" "$(post /image/comment -d "csrf=$TOKEN" -d "id=$IMAGE" -d "content=$(printf 'a%.0s' $(seq 1 1001))")" 422
+check "aucun commentaire enregistré" "$(comments)" 0
+
+MAILS=$(mail_count)
+XSS='<script>alert(1)</script>'
+check "valide -> 302" "$(post /image/comment -d "csrf=$TOKEN" -d "id=$IMAGE" --data-urlencode "content=$XSS")" 302
+check "commentaire enregistré" "$(comments)" 1
+check "HTML échappé" "$(image_page | grep -c '&lt;script&gt;alert(1)&lt;/script&gt;')" 1
+check "pas de balise script injectée" "$(image_page | grep -c "$XSS")" 0
+check "1000 caractères accentués -> 302" "$(post /image/comment -d "csrf=$TOKEN" -d "id=$IMAGE" --data-urlencode "content=$(printf 'é%.0s' $(seq 1 1000))")" 302
+
+echo "notifications"
+check "auteur notifié" "$(mail_count)" $((MAILS + 2))
+LATEST=$(curl -s "$MAILPIT/api/v1/message/latest")
+check "mail envoyé à l'auteur" "$(echo "$LATEST" | grep -c "\"Address\":\"$AUTHOR_EMAIL\"")" 1
+check "mail cite le commentateur" "$(echo "$LATEST" | grep -c "$USER a commenté")" 1
+check "mail contient le lien" "$(echo "$LATEST" | grep -c "/image?id=$IMAGE")" 1
+
+sql "UPDATE users SET notify_comments = FALSE WHERE username = '$AUTHOR'"
+MAILS=$(mail_count)
+post /image/comment -d "csrf=$TOKEN" -d "id=$IMAGE" -d "content=encore" > /dev/null
+check "notifications désactivées : pas de mail" "$(mail_count)" "$MAILS"
+
+TOKEN=$(csrf /)
+post /logout -d "csrf=$TOKEN" > /dev/null
+sql "UPDATE users SET notify_comments = TRUE WHERE username = '$AUTHOR'"
+login_as "$AUTHOR" "$PASS" > /dev/null
+TOKEN=$(csrf "/image?id=$IMAGE")
+MAILS=$(mail_count)
+post /image/comment -d "csrf=$TOKEN" -d "id=$IMAGE" -d "content=merci" > /dev/null
+check "commentaire sur sa propre photo : pas de mail" "$(mail_count)" "$MAILS"
+check "4 commentaires au total" "$(comments)" 4
+
+finish

@@ -51,6 +51,23 @@ final class Mailer
         return self::send($to, 'Réinitialise ton mot de passe Camagru', $body);
     }
 
+    public static function sendCommentNotification(
+        string $to,
+        string $username,
+        string $commenter,
+        string $comment,
+        string $imageUuid,
+    ): bool {
+        $link = self::url('/image?id=' . $imageUuid);
+        $body = "Bonjour $username,\n\n"
+            . "$commenter a commenté une de tes photos :\n\n"
+            . "« $comment »\n\n"
+            . "Voir la photo : $link\n\n"
+            . "Tu peux désactiver ces notifications depuis ton profil : " . self::url('/profile') . "\n";
+
+        return self::send($to, 'Nouveau commentaire sur ta photo', $body);
+    }
+
     // APP_URL comes from .env: never build links from the Host header,
     // an attacker could forge it and get a link to his own domain.
     private static function url(string $path): string

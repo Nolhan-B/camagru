@@ -1,0 +1,84 @@
+<?php
+
+declare(strict_types=1);
+
+final class ImageController
+{
+    public static function show(): void
+    {
+        $image = self::findImage(input_string($_GET, 'id'));
+        if ($image === null) {
+            not_found();
+        }
+        self::renderImage($image);
+    }
+
+    public static function toggleLike(): void
+    {
+        $user = require_login();
+        csrf_check();
+
+        $image = self::findImage(input_string($_POST, 'id'));
+        if ($image === null) {
+            not_found();
+        }
+        LikeRepository::toggle($user->id, $image->id);
+        redirect('/image?id=' . $image->uuid);
+    }
+
+    public static function comment(): void
+    {
+        $user = require_login();
+        csrf_check();
+
+        $image = self::findImage(input_string($_POST, 'id'));
+        if ($image === null) {
+            not_found();
+        }
+
+        $content = trim(input_string($_POST, 'content'));
+        $error = CommentValidator::content($content);
+        if ($error !== null) {
+            http_response_code(422);
+            self::renderImage($image, $error, $content);
+            return;
+        }
+
+        CommentRepository::create($image->id, $user->id, $content);
+        self::notifyAuthor($image, $user, $content);
+
+        flash('success', 'Commentaire publié.');
+        redirect('/image?id=' . $image->uuid . '#comments');
+    }
+
+    private static function notifyAuthor(Image $image, User $commenter, string $content): void
+    {
+        $author = UserRepository::findById($image->userId);
+        if ($author === null || !$author->notifyComments || $author->id === $commenter->id) {
+            return;
+        }
+        // The comment is saved: a mail failure must not turn it into an error page
+        if (!Mailer::sendCommentNotification($author->email, $author->username, $commenter->username, $content, $image->uuid)) {
+            error_log('Comment notification email could not be sent');
+        }
+    }
+
+    private static function findImage(string $uuid): ?Image
+    {
+        return is_uuid($uuid) ? ImageRepository::findByUuid($uuid) : null;
+    }
+
+    private static function renderImage(Image $image, ?string $commentError = null, string $oldComment = ''): void
+    {
+        $user = current_user();
+        render('image', [
+            'title' => 'Photo de ' . $image->authorUsername,
+            'image' => $image,
+            'comments' => CommentRepository::findByImage($image->id),
+            'liked' => $user !== null && LikeRepository::exists($user->id, $image->id),
+            'loggedIn' => $user !== null,
+            'commentError' => $commentError,
+            'oldComment' => $oldComment,
+        ]);
+    }
+}

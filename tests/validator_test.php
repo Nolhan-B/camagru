@@ -5,6 +5,8 @@ declare(strict_types=1);
 // Usage: docker compose exec php php tests/validator_test.php
 
 require __DIR__ . '/../src/Validators/UserValidator.php';
+require __DIR__ . '/../src/Validators/CommentValidator.php';
+require __DIR__ . '/../src/helpers.php';
 
 $failures = 0;
 
@@ -50,6 +52,25 @@ check('aucune erreur si tout est valide', UserValidator::registration('bob', 'bo
 $errors = UserValidator::registration('b', 'nope', 'weak', 'other');
 check('une erreur par champ invalide', array_keys($errors) === ['username', 'email', 'password', 'password_confirm']);
 check('erreur si confirmation différente', isset(UserValidator::registration('bob', 'bob@example.com', 'Password1', 'Password2')['password_confirm']));
+
+echo "comment\n";
+check('accepte un commentaire', CommentValidator::content('Belle photo !') === null);
+check('refuse vide', CommentValidator::content('') !== null);
+check('accepte 1000 caractères', CommentValidator::content(str_repeat('a', 1000)) === null);
+check('refuse 1001 caractères', CommentValidator::content(str_repeat('a', 1001)) !== null);
+check('compte les caractères, pas les octets', CommentValidator::content(str_repeat('é', 1000)) === null);
+check('refuse 1001 caractères accentués', CommentValidator::content(str_repeat('é', 1001)) !== null);
+check('refuse UTF-8 invalide', CommentValidator::content("abc\xff") !== null);
+check('accepte HTML (échappé à l\'affichage)', CommentValidator::content('<b>hey</b>') === null);
+
+echo "is_uuid\n";
+check('accepte un uuid v4', is_uuid('0f6b6520-dcd6-4d05-99d6-78d0c61b603a'));
+check('accepte uuid_v4()', is_uuid(uuid_v4()));
+check('refuse vide', !is_uuid(''));
+check('refuse sans tirets', !is_uuid('0f6b6520dcd64d0599d678d0c61b603a'));
+check('refuse caractère hors hexa', !is_uuid('0f6b6520-dcd6-4d05-99d6-78d0c61b603g'));
+check('refuse retour à la ligne final', !is_uuid("0f6b6520-dcd6-4d05-99d6-78d0c61b603a\n"));
+check('refuse injection SQL', !is_uuid("' OR 1=1 --"));
 
 echo PHP_EOL . ($failures === 0 ? "Tous les tests passent.\n" : "$failures test(s) en échec.\n");
 exit($failures === 0 ? 0 : 1);

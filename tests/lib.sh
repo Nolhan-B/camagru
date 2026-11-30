@@ -67,6 +67,16 @@ user_field() {
     sql "SELECT COALESCE($1, 'NULL') FROM users WHERE username = '$USER'" | tr -d '[:space:]'
 }
 
+# Number of emails in Mailpit
+mail_count() {
+    curl -s "$MAILPIT/api/v1/messages?limit=1" | grep -o '"total":[0-9]*' | cut -d: -f2
+}
+
+# Create one image for user $1, print its uuid
+seed_image() {
+    docker compose exec -T php php tests/seed_images.php 1 "$1" | head -n 1
+}
+
 finish() {
     echo
     if [ "$FAILURES" -eq 0 ]; then
