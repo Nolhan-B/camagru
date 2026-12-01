@@ -550,20 +550,121 @@ img {
     background: var(--muted);
 }
 
-.post-footer {
+.post-actions {
     display: flex;
+    align-items: center;
     gap: 16px;
-    padding: 10px 16px;
+    padding: 10px 16px 0;
     font-size: 0.875rem;
 }
 
-.post-footer a {
+.post-actions form {
+    margin: 0;
+}
+
+.post-like,
+.post-comment-count {
+    padding: 0;
+    border: 0;
+    background: none;
     color: var(--muted-foreground);
+    font-family: inherit;
+    font-size: inherit;
     text-decoration: none;
 }
 
-.post-footer a:hover {
+button.post-like {
+    cursor: pointer;
+}
+
+button.post-like:hover,
+.post-comment-count:hover {
     color: var(--foreground);
+}
+
+.post-like.is-liked {
+    color: var(--destructive);
+}
+
+.post-comments {
+    margin: 8px 0 0;
+    padding: 0 16px;
+    list-style: none;
+    font-size: 0.875rem;
+}
+
+.post-comments li + li {
+    margin-top: 2px;
+}
+
+.post-comment-author {
+    margin-right: 6px;
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.post-comment-content {
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+}
+
+.post-more {
+    display: inline-block;
+    margin: 6px 16px 0;
+    color: var(--muted-foreground);
+    font-size: 0.875rem;
+    text-decoration: none;
+}
+
+.post-more:hover {
+    color: var(--foreground);
+}
+
+.post-comment-form {
+    display: flex;
+    margin: 12px 0 0;
+    border-top: 1px solid var(--border);
+}
+
+.post-comment-form input[type="text"] {
+    flex: 1;
+    min-width: 0;
+    height: 44px;
+    padding: 0 16px;
+    border: 0;
+    background: none;
+    color: var(--foreground);
+    font-family: inherit;
+    font-size: 0.875rem;
+}
+
+.post-comment-form input[type="text"]:focus {
+    outline: none;
+}
+
+.post-comment-form button {
+    padding: 0 16px;
+    border: 0;
+    background: none;
+    color: var(--foreground);
+    font-family: inherit;
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.post-comment-form button:hover {
+    color: var(--muted-foreground);
+}
+
+/* Room at the bottom when there is no comment form (visitors) */
+.post > :last-child:not(form) {
+    margin-bottom: 12px;
+}
+
+/* The sticky header (56px) must not hide a post reached via #post-<uuid> */
+.post {
+    scroll-margin-top: 72px;
 }
 
 /* ---------- Image page ---------- */

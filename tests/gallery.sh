@@ -23,7 +23,7 @@ comments() {
 echo "galerie publique"
 check "GET / -> 200" "$(status /)" 200
 check "image listée une seule fois" "$(curl -s "$BASE/" | grep -c "href=\"/image?id=$IMAGE\" class=\"post-image\"")" 1
-check "un post par image" "$(curl -s "$BASE/" | grep -c '<article class="post">')" "$(sql 'SELECT COUNT(*) FROM images' | tr -d '[:space:]')"
+check "un post par image" "$(curl -s "$BASE/" | grep -c '<article class="post" id="post-')" "$(sql 'SELECT COUNT(*) FROM images' | tr -d '[:space:]')"
 FIRST=$(curl -s "$BASE/" | grep -o '/image?id=[0-9a-f-]*' | head -n 1)
 check "la plus récente en premier" "$FIRST" "/image?id=$IMAGE"
 check "fichier servi" "$(status "/uploads/$IMAGE.png")" 200
@@ -90,5 +90,44 @@ MAILS=$(mail_count)
 post /image/comment -d "csrf=$TOKEN" -d "id=$IMAGE" -d "content=merci" > /dev/null
 check "commentaire sur sa propre photo : pas de mail" "$(mail_count)" "$MAILS"
 check "4 commentaires au total" "$(comments)" 4
+
+echo "fil : like et commentaires depuis la galerie"
+FEED_IMAGE=$(seed_image "$AUTHOR")
+# The post <article> of FEED_IMAGE on one line, up to the next post
+feed_post() {
+    curl -s -b "$JAR" -c "$JAR" "$BASE/" | tr -d '\n' | sed 's/<article/\n<article/g' | grep "id=\"post-$FEED_IMAGE\""
+}
+feed_comments() {
+    sql "SELECT COUNT(*) FROM comments c JOIN images i ON i.id = c.image_id WHERE i.uuid = '$FEED_IMAGE'" | tr -d '[:space:]'
+}
+check "connecté : bouton like dans le post" "$(feed_post | grep -c 'action="/image/like"')" 1
+check "connecté : formulaire de commentaire dans le post" "$(feed_post | grep -c 'action="/image/comment"')" 1
+check "aucun commentaire : pas de lien « voir »" "$(feed_post | grep -c 'post-more')" 0
+LIKE_REDIRECT=$(curl -s -o /dev/null -w '%{redirect_url}' -b "$JAR" -c "$JAR" -d "csrf=$TOKEN" -d "id=$FEED_IMAGE" -d from=feed "$BASE/image/like")
+check "like depuis le fil -> retour au post" "${LIKE_REDIRECT#"$BASE"}" "/#post-$FEED_IMAGE"
+check "like visible dans le fil" "$(feed_post | grep -c 'post-like is-liked')" 1
+check "from inconnu -> page image" "$(curl -s -o /dev/null -w '%{redirect_url}' -b "$JAR" -c "$JAR" -d "csrf=$TOKEN" -d "id=$FEED_IMAGE" -d from=https://evil.example "$BASE/image/like" | sed "s#^$BASE##")" "/image?id=$FEED_IMAGE"
+
+COMMENT_REDIRECT=$(curl -s -o /dev/null -w '%{redirect_url}' -b "$JAR" -c "$JAR" -d "csrf=$TOKEN" -d "id=$FEED_IMAGE" -d from=feed -d "content=premier" "$BASE/image/comment")
+check "commentaire depuis le fil -> retour au post" "${COMMENT_REDIRECT#"$BASE"}" "/#post-$FEED_IMAGE"
+for text in deuxieme troisieme; do
+    post /image/comment -d "csrf=$TOKEN" -d "id=$FEED_IMAGE" -d from=feed -d "content=$text" > /dev/null
+done
+post /image/comment -d "csrf=$TOKEN" -d "id=$FEED_IMAGE" -d from=feed --data-urlencode "content=<img src=x onerror=alert(1)>" > /dev/null
+check "4 commentaires en base" "$(feed_comments)" 4
+POST=$(feed_post)
+check "2 commentaires affichés" "$(echo "$POST" | grep -o 'class="post-comment-content"' | wc -l | tr -d ' ')" 2
+check "les plus récents" "$(echo "$POST" | grep -c 'troisieme')" 1
+check "le plus ancien masqué" "$(echo "$POST" | grep -c 'premier')" 0
+check "ordre chronologique" "$(echo "$POST" | grep -o 'troisieme\|&lt;img' | tr '\n' ' ')" "troisieme &lt;img "
+check "HTML échappé dans le fil" "$(echo "$POST" | grep -c '<img src=x')" 0
+check "lien « Voir les 4 commentaires »" "$(echo "$POST" | grep -o "href=\"/image?id=$FEED_IMAGE#comments\" class=\"post-more\">Voir les 4 commentaires")" "href=\"/image?id=$FEED_IMAGE#comments\" class=\"post-more\">Voir les 4 commentaires"
+check "commentaire invalide depuis le fil -> 422" "$(post /image/comment -d "csrf=$TOKEN" -d "id=$FEED_IMAGE" -d from=feed -d "content=")" 422
+
+TOKEN=$(csrf /)
+post /logout -d "csrf=$TOKEN" > /dev/null
+check "visiteur : pas de bouton like dans le fil" "$(feed_post | grep -c 'action="/image/like"')" 0
+check "visiteur : pas de formulaire dans le fil" "$(feed_post | grep -c 'action="/image/comment"')" 0
+check "visiteur : commentaires visibles" "$(feed_post | grep -o 'class="post-comment-content"' | wc -l | tr -d ' ')" 2
 
 finish

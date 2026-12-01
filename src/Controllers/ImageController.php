@@ -23,7 +23,7 @@ final class ImageController
             not_found();
         }
         LikeRepository::toggle($user->id, $image->id);
-        redirect('/image?id=' . $image->uuid);
+        redirect(self::backUrl($image));
     }
 
     public static function comment(): void
@@ -48,7 +48,7 @@ final class ImageController
         self::notifyAuthor($image, $user, $content);
 
         flash('success', 'Commentaire publié.');
-        redirect('/image?id=' . $image->uuid . '#comments');
+        redirect(self::backUrl($image, '#comments'));
     }
 
     private static function notifyAuthor(Image $image, User $commenter, string $content): void
@@ -61,6 +61,19 @@ final class ImageController
         if (!Mailer::sendCommentNotification($author->email, $author->username, $commenter->username, $content, $image->uuid)) {
             error_log('Comment notification email could not be sent');
         }
+    }
+
+    /**
+     * Back to the post in the feed when the form came from there, otherwise
+     * to the image page. Only these two targets: never redirect to a URL
+     * taken from the request (open redirect).
+     */
+    private static function backUrl(Image $image, string $imageAnchor = ''): string
+    {
+        if (input_string($_POST, 'from') === 'feed') {
+            return '/#post-' . $image->uuid;
+        }
+        return '/image?id=' . $image->uuid . $imageAnchor;
     }
 
     private static function findImage(string $uuid): ?Image

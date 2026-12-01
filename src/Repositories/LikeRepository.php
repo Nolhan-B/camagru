@@ -31,4 +31,24 @@ final class LikeRepository
 
         return true;
     }
+
+    /**
+     * Which of these images the user liked, in one query (no N+1 on the feed).
+     *
+     * @param int[] $imageIds
+     * @return array<int, true> image id => true
+     */
+    public static function likedAmong(int $userId, array $imageIds): array
+    {
+        if ($imageIds === []) {
+            return [];
+        }
+        $placeholders = implode(', ', array_fill(0, count($imageIds), '?'));
+        $stmt = Database::get()->prepare(
+            "SELECT image_id FROM likes WHERE user_id = ? AND image_id IN ($placeholders)",
+        );
+        $stmt->execute([$userId, ...$imageIds]);
+
+        return array_fill_keys(array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN)), true);
+    }
 }
