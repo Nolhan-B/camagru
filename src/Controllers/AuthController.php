@@ -114,6 +114,42 @@ final class AuthController
         ]);
     }
 
+    public static function showResendVerification(): void
+    {
+        self::redirectIfLoggedIn();
+        render('resend_verification', ['title' => 'Renvoyer le lien']);
+    }
+
+    public static function resendVerification(): void
+    {
+        self::redirectIfLoggedIn();
+        csrf_check();
+
+        $email = trim(input_string($_POST, 'email'));
+        $error = UserValidator::email($email);
+        if ($error !== null) {
+            http_response_code(422);
+            render('resend_verification', ['title' => 'Renvoyer le lien', 'error' => $error, 'oldEmail' => $email]);
+            return;
+        }
+
+        $user = UserRepository::findByEmail($email);
+        if ($user !== null && !$user->isVerified) {
+            // A new token replaces the old one: only the latest link works
+            $token = bin2hex(random_bytes(32));
+            UserRepository::setVerifyToken($user->id, hash('sha256', $token));
+            if (!Mailer::sendVerification($user->email, $user->username, $token)) {
+                error_log('Verification email could not be resent');
+            }
+        }
+
+        // Same answer for unknown, unverified and verified emails: no account enumeration
+        render('message', [
+            'title' => 'Vérifie tes emails',
+            'message' => 'Si un compte non confirmé est associé à cette adresse, un nouveau lien de confirmation vient d\'y être envoyé.',
+        ]);
+    }
+
     public static function showLogin(): void
     {
         self::redirectIfLoggedIn();
@@ -139,7 +175,7 @@ final class AuthController
             return;
         }
         if (!$user->isVerified) {
-            self::renderLoginForm('Confirme ton adresse email avant de te connecter.', $username, 403);
+            self::renderLoginForm('Confirme ton adresse email avant de te connecter.', $username, 403, true);
             return;
         }
 
@@ -180,9 +216,14 @@ final class AuthController
         render('register', ['title' => 'Inscription', 'errors' => $errors, 'old' => $old]);
     }
 
-    private static function renderLoginForm(string $error, string $username, int $status): void
+    private static function renderLoginForm(string $error, string $username, int $status, bool $unverified = false): void
     {
         http_response_code($status);
-        render('login', ['title' => 'Connexion', 'error' => $error, 'oldUsername' => $username]);
+        render('login', [
+            'title' => 'Connexion',
+            'error' => $error,
+            'oldUsername' => $username,
+            'unverified' => $unverified,
+        ]);
     }
 }

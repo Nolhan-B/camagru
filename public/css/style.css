@@ -330,6 +330,14 @@ img {
     color: var(--destructive);
 }
 
+.alert a {
+    display: block;
+    margin-top: 4px;
+    color: var(--foreground);
+    font-weight: 500;
+    text-underline-offset: 4px;
+}
+
 .alert-success {
     border-color: rgba(22, 163, 74, 0.3);
     color: var(--success);

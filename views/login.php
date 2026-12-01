@@ -3,7 +3,12 @@
     <p class="auth-subtitle">Content de te revoir.</p>
 
     <?php if (isset($error)): ?>
-        <p class="alert alert-error"><?= ps($error) ?></p>
+        <p class="alert alert-error">
+            <?= ps($error) ?>
+            <?php if (!empty($unverified)): ?>
+                <a href="/resend-verification">Renvoyer le lien de confirmation</a>
+            <?php endif; ?>
+        </p>
     <?php endif; ?>
 
     <form method="post" action="/login" class="form">

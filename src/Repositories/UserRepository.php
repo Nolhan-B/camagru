@@ -61,6 +61,12 @@ final class UserRepository
         $stmt->execute([$id]);
     }
 
+    public static function setVerifyToken(int $id, string $tokenHash): void
+    {
+        $stmt = Database::get()->prepare('UPDATE users SET verify_token = ? WHERE id = ?');
+        $stmt->execute([$tokenHash, $id]);
+    }
+
     public static function updateUsername(int $id, string $username): void
     {
         $stmt = Database::get()->prepare('UPDATE users SET username = ? WHERE id = ?');
