@@ -99,6 +99,7 @@ function require_login(): User
 {
     $user = current_user();
     if ($user === null) {
+        flash('error', 'Connecte-toi pour accéder à cette page.');
         redirect('/login');
     }
     return $user;

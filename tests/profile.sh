@@ -12,6 +12,7 @@ create_verified_user profile
 echo "accès"
 check "GET /profile déconnecté -> 302" "$(status /profile)" 302
 check "redirige vers /login" "$(curl -s -o /dev/null -w '%{redirect_url}' "$BASE/profile" | sed 's#.*/login#/login#')" /login
+check "message poli sur /login" "$(curl -s -L -b "$JAR" -c "$JAR" "$BASE/profile" | grep -c 'Connecte-toi pour accéder à cette page.')" 1
 check "POST déconnecté -> 302" "$(curl -s -o /dev/null -w '%{http_code}' -d 'username=x' "$BASE/profile/username")" 302
 check "connexion -> 302" "$(login_as "$USER" "$PASS")" 302
 PAGE=$(curl -s -b "$JAR" -c "$JAR" "$BASE/profile")
