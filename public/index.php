@@ -21,12 +21,14 @@ require __DIR__ . '/../src/Controllers/PasswordResetController.php';
 require __DIR__ . '/../src/Controllers/ProfileController.php';
 require __DIR__ . '/../src/Controllers/GalleryController.php';
 require __DIR__ . '/../src/Controllers/ImageController.php';
+require __DIR__ . '/../src/Controllers/UserController.php';
 
 $routes = [
     'GET /' => [GalleryController::class, 'index'],
     'GET /image' => [ImageController::class, 'show'],
     'POST /image/like' => [ImageController::class, 'toggleLike'],
     'POST /image/comment' => [ImageController::class, 'comment'],
+    'GET /users' => [UserController::class, 'show'],
     'GET /register' => [AuthController::class, 'showRegister'],
     'POST /register' => [AuthController::class, 'register'],
     'GET /verify' => [AuthController::class, 'verify'],

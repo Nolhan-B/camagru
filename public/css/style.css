@@ -614,6 +614,56 @@ img {
     }
 }
 
+/* ---------- Public profile ---------- */
+
+.user-section + .user-section {
+    margin-top: 40px;
+}
+
+.user-section h2 {
+    margin: 0 0 16px;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.user-section .empty-state {
+    text-align: left;
+}
+
+.user-comments {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.user-comment {
+    display: flex;
+    gap: 12px;
+    padding: 12px 0;
+    border-top: 1px solid var(--border);
+}
+
+.user-comment-thumb {
+    flex-shrink: 0;
+}
+
+.user-comment-thumb img {
+    width: 64px;
+    height: 64px;
+    border-radius: 6px;
+    object-fit: cover;
+    background: var(--muted);
+}
+
+.user-comment > div {
+    min-width: 0;
+}
+
+.user-comment-date {
+    color: var(--muted-foreground);
+    font-size: 0.8125rem;
+}
+
 /* ---------- Small screens ---------- */
 
 @media (max-width: 480px) {
