@@ -504,6 +504,60 @@ img {
     font-size: 0.8125rem;
 }
 
+/* ---------- Feed ---------- */
+
+.feed {
+    max-width: 600px;
+    margin: 0 auto;
+}
+
+.post {
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--background);
+}
+
+.post + .post {
+    margin-top: 24px;
+}
+
+.post-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    font-size: 0.875rem;
+}
+
+.post-header time {
+    flex-shrink: 0;
+    color: var(--muted-foreground);
+    font-size: 0.8125rem;
+}
+
+.post-image img {
+    width: 100%;
+    background: var(--muted);
+}
+
+.post-footer {
+    display: flex;
+    gap: 16px;
+    padding: 10px 16px;
+    font-size: 0.875rem;
+}
+
+.post-footer a {
+    color: var(--muted-foreground);
+    text-decoration: none;
+}
+
+.post-footer a:hover {
+    color: var(--foreground);
+}
+
 /* ---------- Image page ---------- */
 
 .image-page {

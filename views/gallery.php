@@ -9,5 +9,9 @@
 <?php if ($images === []): ?>
     <p class="empty-state">Aucune photo pour l'instant.</p>
 <?php else: ?>
-    <?= render_partial('partials/image_grid', ['images' => $images]) ?>
+    <div class="feed" id="feed">
+        <?php foreach ($images as $image): ?>
+            <?= render_partial('partials/post', ['image' => $image]) ?>
+        <?php endforeach; ?>
+    </div>
 <?php endif; ?>

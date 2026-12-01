@@ -22,7 +22,8 @@ comments() {
 
 echo "galerie publique"
 check "GET / -> 200" "$(status /)" 200
-check "image listée" "$(curl -s "$BASE/" | grep -c "/image?id=$IMAGE")" 1
+check "image listée une seule fois" "$(curl -s "$BASE/" | grep -c "href=\"/image?id=$IMAGE\" class=\"post-image\"")" 1
+check "un post par image" "$(curl -s "$BASE/" | grep -c '<article class="post">')" "$(sql 'SELECT COUNT(*) FROM images' | tr -d '[:space:]')"
 FIRST=$(curl -s "$BASE/" | grep -o '/image?id=[0-9a-f-]*' | head -n 1)
 check "la plus récente en premier" "$FIRST" "/image?id=$IMAGE"
 check "fichier servi" "$(status "/uploads/$IMAGE.png")" 200
