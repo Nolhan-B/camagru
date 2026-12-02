@@ -10,7 +10,7 @@
 ?>
 <article class="image-page">
     <figure class="image-full">
-        <img src="<?= ps($image->url()) ?>" alt="Photo de <?= ps($image->authorUsername) ?>">
+        <img src="<?= ps($image->url()) ?>" width="800" height="600" alt="Photo de <?= ps($image->authorUsername) ?>">
     </figure>
 
     <div class="image-details">
