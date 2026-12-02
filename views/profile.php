@@ -94,7 +94,7 @@ $fieldError = function (string $form, string $field) use ($errors): string {
             <label class="checkbox">
                 <input type="checkbox" name="notify_comments" value="1"
                     <?= $user->notifyComments ? 'checked' : '' ?>>
-                Recevoir un email quand quelqu'un commente une de mes photos
+                Recevoir un email quand quelqu'un aime ou commente une de mes photos
             </label>
             <button type="submit" class="btn">Enregistrer</button>
         </form>

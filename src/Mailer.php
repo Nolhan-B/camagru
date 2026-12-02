@@ -68,6 +68,16 @@ final class Mailer
         return self::send($to, 'Nouveau commentaire sur ta photo', $body);
     }
 
+    public static function sendLikeNotification(string $to, string $username, string $liker, string $imageUuid): bool
+    {
+        $body = "Bonjour $username,\n\n"
+            . "$liker aime une de tes photos.\n\n"
+            . 'Voir la photo : ' . self::url('/image?id=' . $imageUuid) . "\n\n"
+            . 'Tu peux désactiver ces notifications depuis ton profil : ' . self::url('/profile') . "\n";
+
+        return self::send($to, 'Nouveau j\'aime sur ta photo', $body);
+    }
+
     private static function url(string $path): string
     {
         return absolute_url($path);

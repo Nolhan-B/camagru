@@ -23,6 +23,9 @@ final class ImageController
             not_found();
         }
         $liked = LikeRepository::toggle($user->id, $image->id);
+        if ($liked) {
+            self::notifyLike($image, $user);
+        }
         if (wants_json()) {
             json_response([
                 'liked' => $liked,
@@ -90,6 +93,24 @@ final class ImageController
 
         flash('success', 'Photo supprimée.');
         redirect('/editor');
+    }
+
+    /**
+     * One email per image and per session: like/unlike/like must not flood the author.
+     */
+    private static function notifyLike(Image $image, User $liker): void
+    {
+        $author = UserRepository::findById($image->userId);
+        if ($author === null || !$author->notifyComments || $author->id === $liker->id) {
+            return;
+        }
+        if (isset($_SESSION['like_notified'][$image->id])) {
+            return;
+        }
+        $_SESSION['like_notified'][$image->id] = true;
+        if (!Mailer::sendLikeNotification($author->email, $author->username, $liker->username, $image->uuid)) {
+            error_log('Like notification email could not be sent');
+        }
     }
 
     private static function notifyAuthor(Image $image, User $commenter, string $content): void
