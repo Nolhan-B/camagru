@@ -3,8 +3,10 @@
  * @var Image $image
  * @var bool $liked
  * @var Comment[] $comments latest comments only (see GalleryController::PREVIEW_COMMENTS)
+ * @var ?int $page gallery page the post is shown on, to come back to it after a like/comment
  */
 $loggedIn = current_user() !== null;
+$page = $page ?? null;
 $imageLink = '/image?id=' . $image->uuid;
 ?>
 <article class="post" id="post-<?= ps($image->uuid) ?>">
@@ -14,7 +16,7 @@ $imageLink = '/image?id=' . $image->uuid;
     </header>
 
     <a href="<?= ps($imageLink) ?>" class="post-image">
-        <img src="<?= ps($image->url()) ?>" alt="Photo de <?= ps($image->authorUsername) ?>" loading="lazy">
+        <img src="<?= ps($image->url()) ?>" width="800" height="600" alt="Photo de <?= ps($image->authorUsername) ?>" loading="lazy">
     </a>
 
     <div class="post-actions">
@@ -23,6 +25,9 @@ $imageLink = '/image?id=' . $image->uuid;
                 <input type="hidden" name="csrf" value="<?= ps(get_csrf_token()) ?>">
                 <input type="hidden" name="id" value="<?= ps($image->uuid) ?>">
                 <input type="hidden" name="from" value="feed">
+                <?php if ($page !== null): ?>
+                    <input type="hidden" name="page" value="<?= (int) $page ?>">
+                <?php endif; ?>
                 <button type="submit" class="post-like<?= $liked ? ' is-liked' : '' ?>"
                         aria-pressed="<?= $liked ? 'true' : 'false' ?>"
                         title="<?= $liked ? 'Je n\'aime plus' : 'J\'aime' ?>">♥ <?= $image->likeCount ?></button>
@@ -53,6 +58,9 @@ $imageLink = '/image?id=' . $image->uuid;
             <input type="hidden" name="csrf" value="<?= ps(get_csrf_token()) ?>">
             <input type="hidden" name="id" value="<?= ps($image->uuid) ?>">
             <input type="hidden" name="from" value="feed">
+            <?php if ($page !== null): ?>
+                <input type="hidden" name="page" value="<?= (int) $page ?>">
+            <?php endif; ?>
             <input type="text" name="content" maxlength="<?= CommentValidator::MAX_LENGTH ?>"
                    placeholder="Ajouter un commentaire…" aria-label="Ajouter un commentaire" required>
             <button type="submit">Publier</button>

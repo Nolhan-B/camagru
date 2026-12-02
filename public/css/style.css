@@ -512,6 +512,38 @@ img {
     font-size: 0.8125rem;
 }
 
+/* ---------- Pagination ---------- */
+
+.pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    max-width: 600px;
+    margin: 32px auto 0;
+}
+
+.pagination-status {
+    color: var(--muted-foreground);
+    font-size: 0.875rem;
+}
+
+.pagination-loader {
+    display: none;
+    color: var(--muted-foreground);
+    font-size: 0.875rem;
+}
+
+/* Infinite scroll active: the links stay in the DOM as a fallback, only the loader shows */
+.pagination.is-infinite > :not(.pagination-loader) {
+    display: none;
+}
+
+.pagination.is-infinite.is-loading .pagination-loader {
+    display: inline;
+}
+
 /* ---------- Feed ---------- */
 
 .feed {
@@ -543,6 +575,15 @@ img {
     flex-shrink: 0;
     color: var(--muted-foreground);
     font-size: 0.8125rem;
+}
+
+/* Space reserved before the lazy image loads: without it the posts are
+   0px high, the pagination is on screen at once and page 2 loads instantly */
+.post-image img,
+.image-full img {
+    height: auto;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
 }
 
 .post-image img {
