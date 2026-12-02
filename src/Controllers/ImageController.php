@@ -51,7 +51,6 @@ final class ImageController
             if (wants_json()) {
                 json_response(['error' => $error]);
             }
-            http_response_code(422);
             self::renderImage($image, $error, $content);
             return;
         }

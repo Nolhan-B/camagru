@@ -67,10 +67,10 @@ check "like retiré" "$(likes)" 0
 
 echo "commentaires"
 check "sans CSRF -> 403" "$(post /image/comment -d "id=$IMAGE" -d "content=hey")" 403
-check "vide -> 422" "$(post /image/comment -d "csrf=$TOKEN" -d "id=$IMAGE" -d "content=")" 422
-check "espaces seuls -> 422" "$(post /image/comment -d "csrf=$TOKEN" -d "id=$IMAGE" --data-urlencode "content=   ")" 422
-check "en tableau -> 422" "$(post /image/comment -d "csrf=$TOKEN" -d "id=$IMAGE" -d "content[]=x")" 422
-check "1001 caractères -> 422" "$(post /image/comment -d "csrf=$TOKEN" -d "id=$IMAGE" -d "content=$(printf 'a%.0s' $(seq 1 1001))")" 422
+check "vide -> refus" "$(post /image/comment -d "csrf=$TOKEN" -d "id=$IMAGE" -d "content=")" refus
+check "espaces seuls -> refus" "$(post /image/comment -d "csrf=$TOKEN" -d "id=$IMAGE" --data-urlencode "content=   ")" refus
+check "en tableau -> refus" "$(post /image/comment -d "csrf=$TOKEN" -d "id=$IMAGE" -d "content[]=x")" refus
+check "1001 caractères -> refus" "$(post /image/comment -d "csrf=$TOKEN" -d "id=$IMAGE" -d "content=$(printf 'a%.0s' $(seq 1 1001))")" refus
 check "aucun commentaire enregistré" "$(comments)" 0
 
 MAILS=$(mail_count)
@@ -138,7 +138,7 @@ check "le plus ancien masqué" "$(echo "$POST" | grep -c 'premier')" 0
 check "ordre chronologique" "$(echo "$POST" | grep -o 'troisieme\|&lt;img' | tr '\n' ' ')" "troisieme &lt;img "
 check "HTML échappé dans le fil" "$(echo "$POST" | grep -c '<img src=x')" 0
 check "lien « Voir les 4 commentaires »" "$(echo "$POST" | grep -o "href=\"/image?id=$FEED_IMAGE#comments\" class=\"post-more\">Voir les 4 commentaires")" "href=\"/image?id=$FEED_IMAGE#comments\" class=\"post-more\">Voir les 4 commentaires"
-check "commentaire invalide depuis le fil -> 422" "$(post /image/comment -d "csrf=$TOKEN" -d "id=$FEED_IMAGE" -d from=feed -d "content=")" 422
+check "commentaire invalide depuis le fil -> refus" "$(post /image/comment -d "csrf=$TOKEN" -d "id=$FEED_IMAGE" -d from=feed -d "content=")" refus
 
 TOKEN=$(csrf /)
 post /logout -d "csrf=$TOKEN" > /dev/null

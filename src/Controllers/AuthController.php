@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 final class AuthController
 {
+    // Refused forms and dead links are answered with a 200 page showing the
+    // error, in every controller: Chrome logs any 4xx page as a console error,
+    // which the subject forbids. Real anomalies keep their status (404, CSRF 403).
+
     // SQLSTATE for an integrity constraint violation (here: a UNIQUE key)
     public const SQLSTATE_DUPLICATE = '23000';
     // password_hash('camagru-dummy-password', PASSWORD_DEFAULT): same cost as real hashes
@@ -74,7 +78,6 @@ final class AuthController
             : null;
 
         if ($user === null) {
-            http_response_code(400);
             render('message', [
                 'title' => 'Lien invalide',
                 'message' => 'Ce lien de confirmation est invalide ou a déjà été utilisé.',
@@ -89,7 +92,6 @@ final class AuthController
             if ($e->getCode() !== self::SQLSTATE_DUPLICATE) {
                 throw $e;
             }
-            http_response_code(409);
             render('message', [
                 'title' => 'Adresse déjà utilisée',
                 'message' => 'Cette adresse email est maintenant utilisée par un autre compte.',
@@ -128,7 +130,6 @@ final class AuthController
         $email = trim(input_string($_POST, 'email'));
         $error = UserValidator::email($email);
         if ($error !== null) {
-            http_response_code(422);
             render('resend_verification', ['title' => 'Renvoyer le lien', 'error' => $error, 'oldEmail' => $email]);
             return;
         }
@@ -168,9 +169,8 @@ final class AuthController
         $validUsername = UserValidator::username($username) === null ? $username : '';
 
         if (!LoginAttemptRepository::allow($validUsername, $_SERVER['REMOTE_ADDR'])) {
-            // 200 and not 429: Chrome logs every 4xx page in the console
             $message = 'Trop de tentatives. Réessaie dans ' . LoginAttemptRepository::WINDOW_MINUTES . ' minutes.';
-            self::renderLoginForm($message, $username, 200);
+            self::renderLoginForm($message, $username);
             return;
         }
 
@@ -181,12 +181,12 @@ final class AuthController
         $passwordOk = password_verify($password, $hash);
 
         if ($user === null || !$passwordOk) {
-            self::renderLoginForm('Nom d\'utilisateur ou mot de passe incorrect.', $username, 401);
+            self::renderLoginForm('Nom d\'utilisateur ou mot de passe incorrect.', $username);
             return;
         }
         LoginAttemptRepository::clear($validUsername, $_SERVER['REMOTE_ADDR']);
         if (!$user->isVerified) {
-            self::renderLoginForm('Confirme ton adresse email avant de te connecter.', $username, 403, true);
+            self::renderLoginForm('Confirme ton adresse email avant de te connecter.', $username, true);
             return;
         }
 
@@ -223,13 +223,11 @@ final class AuthController
 
     private static function renderRegisterForm(array $errors, array $old): void
     {
-        http_response_code(422);
         render('register', ['title' => 'Inscription', 'errors' => $errors, 'old' => $old]);
     }
 
-    private static function renderLoginForm(string $error, string $username, int $status, bool $unverified = false): void
+    private static function renderLoginForm(string $error, string $username, bool $unverified = false): void
     {
-        http_response_code($status);
         render('login', [
             'title' => 'Connexion',
             'error' => $error,

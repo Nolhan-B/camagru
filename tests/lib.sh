@@ -20,16 +20,28 @@ csrf() {
     curl -s -b "$JAR" -c "$JAR" "$BASE$1" | sed -n 's/.*name="csrf" value="\([a-f0-9]*\)".*/\1/p' | head -n 1
 }
 
-# POST a form, print the HTTP status
+# Reads "page + status on the last line", prints the status, or "refus" for a
+# 200 page showing an error (refused forms answer 200, see AuthController)
+result() {
+    page=$(cat)
+    code=$(printf '%s' "$page" | tail -n 1)
+    if [ "$code" = 200 ] && printf '%s' "$page" | grep -qE 'field-error|alert-error|<h1>(Lien invalide|Adresse déjà utilisée)'; then
+        echo refus
+    else
+        echo "$code"
+    fi
+}
+
+# POST a form, print its result
 post() {
     path=$1
     shift
-    curl -s -o /dev/null -w '%{http_code}' -b "$JAR" -c "$JAR" "$@" "$BASE$path"
+    curl -s -w '\n%{http_code}' -b "$JAR" -c "$JAR" "$@" "$BASE$path" | result
 }
 
-# GET a path without cookies, print the HTTP status
+# GET a path without cookies, print its result
 status() {
-    curl -s -o /dev/null -w '%{http_code}' "$BASE$1"
+    curl -s -w '\n%{http_code}' "$BASE$1" | tr -d '\000' | result
 }
 
 # Extract the first link matching $1 (a path like /verify) from the latest email, as a path

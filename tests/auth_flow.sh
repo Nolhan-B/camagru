@@ -11,27 +11,27 @@ PASS="Password1"
 echo "inscription"
 TOKEN=$(csrf /register)
 check "sans token CSRF -> 403" "$(post /register --data-urlencode "username=$USER")" 403
-check "mot de passe faible -> 422" "$(post /register -d "csrf=$TOKEN" -d "username=$USER" -d "email=$EMAIL" -d "password=weak" -d "password_confirm=weak")" 422
-check "champ en tableau -> 422, pas de crash" "$(post /register -d "csrf=$TOKEN" -d "username[]=x" -d "email=$EMAIL" -d "password=$PASS" -d "password_confirm=$PASS")" 422
+check "mot de passe faible -> refus" "$(post /register -d "csrf=$TOKEN" -d "username=$USER" -d "email=$EMAIL" -d "password=weak" -d "password_confirm=weak")" refus
+check "champ en tableau -> refus, pas de crash" "$(post /register -d "csrf=$TOKEN" -d "username[]=x" -d "email=$EMAIL" -d "password=$PASS" -d "password_confirm=$PASS")" refus
 check "inscription valide -> 200" "$(post /register -d "csrf=$TOKEN" -d "username=$USER" -d "email=$EMAIL" --data-urlencode "password=$PASS" --data-urlencode "password_confirm=$PASS")" 200
-check "pseudo déjà pris -> 422" "$(post /register -d "csrf=$TOKEN" -d "username=$USER" -d "email=other_$EMAIL" -d "password=$PASS" -d "password_confirm=$PASS")" 422
+check "pseudo déjà pris -> refus" "$(post /register -d "csrf=$TOKEN" -d "username=$USER" -d "email=other_$EMAIL" -d "password=$PASS" -d "password_confirm=$PASS")" refus
 
 echo "connexion avant confirmation"
 TOKEN=$(csrf /login)
-check "compte non confirmé -> 403" "$(post /login -d "csrf=$TOKEN" -d "username=$USER" -d "password=$PASS")" 403
+check "compte non confirmé -> refus" "$(post /login -d "csrf=$TOKEN" -d "username=$USER" -d "password=$PASS")" refus
 
 echo "confirmation"
 LINK=$(curl -s "$MAILPIT/api/v1/message/latest" | grep -o 'http[^" \\]*/verify?token=[a-f0-9]*' | head -n 1)
 check "lien reçu par email" "$(echo "$LINK" | grep -c "/verify?token=")" 1
 VERIFY_PATH=${LINK#"$BASE"}
-check "token invalide -> 400" "$(curl -s -o /dev/null -w '%{http_code}' "$BASE/verify?token=nope")" 400
+check "token invalide -> refus" "$(status "/verify?token=nope")" refus
 check "lien valide -> 200" "$(curl -s -o /dev/null -w '%{http_code}' "$BASE$VERIFY_PATH")" 200
-check "lien déjà utilisé -> 400" "$(curl -s -o /dev/null -w '%{http_code}' "$BASE$VERIFY_PATH")" 400
+check "lien déjà utilisé -> refus" "$(status "$VERIFY_PATH")" refus
 
 echo "connexion"
 TOKEN=$(csrf /login)
-check "mauvais mot de passe -> 401" "$(post /login -d "csrf=$TOKEN" -d "username=$USER" -d "password=Wrong1234")" 401
-check "utilisateur inconnu -> 401" "$(post /login -d "csrf=$TOKEN" -d "username=nobody_$USER" -d "password=$PASS")" 401
+check "mauvais mot de passe -> refus" "$(post /login -d "csrf=$TOKEN" -d "username=$USER" -d "password=Wrong1234")" refus
+check "utilisateur inconnu -> refus" "$(post /login -d "csrf=$TOKEN" -d "username=nobody_$USER" -d "password=$PASS")" refus
 SESSION_BEFORE=$(grep PHPSESSID "$JAR" | awk '{print $7}')
 check "bons identifiants -> 302" "$(post /login -d "csrf=$TOKEN" -d "username=$USER" -d "password=$PASS")" 302
 SESSION_AFTER=$(grep PHPSESSID "$JAR" | awk '{print $7}')

@@ -133,9 +133,6 @@ final class ProfileController
      */
     private static function renderProfile(User $user, array $errors = [], array $old = []): void
     {
-        if ($errors !== []) {
-            http_response_code(422);
-        }
         render('profile', ['title' => 'Mon profil', 'user' => $user, 'errors' => $errors, 'old' => $old]);
     }
 }

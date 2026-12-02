@@ -16,7 +16,6 @@ final class PasswordResetController
         $email = trim(input_string($_POST, 'email'));
         $error = UserValidator::email($email);
         if ($error !== null) {
-            http_response_code(422);
             render('forgot_password', ['title' => 'Mot de passe oublié', 'error' => $error, 'oldEmail' => $email]);
             return;
         }
@@ -68,7 +67,6 @@ final class PasswordResetController
             $errors['password_confirm'] = 'Les mots de passe ne correspondent pas.';
         }
         if ($errors !== []) {
-            http_response_code(422);
             render('reset_password', ['title' => 'Nouveau mot de passe', 'token' => $token, 'errors' => $errors]);
             return;
         }
@@ -101,7 +99,6 @@ final class PasswordResetController
 
     private static function renderInvalidLink(): void
     {
-        http_response_code(400);
         render('message', [
             'title' => 'Lien invalide',
             'message' => 'Ce lien de réinitialisation est invalide, expiré ou a déjà été utilisé.',
