@@ -205,7 +205,7 @@ final class AuthController
 
     private static function redirectIfLoggedIn(): void
     {
-        if (isset($_SESSION['user_id'])) {
+        if (current_user() !== null) {
             redirect('/');
         }
     }
