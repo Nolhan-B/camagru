@@ -25,6 +25,11 @@ services:
 
   db:
     image: mariadb:11.4
+    # MariaDB always logs its startup, and the subject wants silent consoles.
+    # To debug the database, comment out these 3 lines.
+    attach: false
+    logging:
+      driver: none
     env_file: .env
     environment:
       TZ: Europe/Paris
