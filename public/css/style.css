@@ -868,6 +868,196 @@ button.post-like:hover,
     font-size: 0.8125rem;
 }
 
+/* ---------- Editor ---------- */
+
+.editor [hidden] {
+    display: none !important;
+}
+
+.editor {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 32px;
+}
+
+.editor-main {
+    flex: 1;
+    min-width: 0;
+    /* Keeps the overlays and the buttons on screen under the preview */
+    max-width: 640px;
+}
+
+.editor-main h1 {
+    margin: 0 0 16px;
+    font-size: 1.5rem;
+}
+
+/* 4:3 box like the final 800x600 image (padding works in every browser) */
+.editor-stage {
+    position: relative;
+    overflow: hidden;
+    padding-top: 75%;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--muted);
+}
+
+.editor-stage > * {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+}
+
+/* Mirror, as people expect from a selfie; app.js flips the capture the same way */
+.editor-stage video {
+    object-fit: cover;
+    transform: scaleX(-1);
+}
+
+.editor-overlay {
+    pointer-events: none;
+}
+
+.editor-choice {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+}
+
+.editor-choice p {
+    margin: 0 0 16px;
+    text-align: center;
+}
+
+.editor-choice .btn {
+    width: 200px;
+    margin-bottom: 8px;
+}
+
+.editor-overlays {
+    display: flex;
+    flex-wrap: wrap;
+    min-width: 0;
+    margin: 16px 0 8px;
+    padding: 0;
+    border: 0;
+}
+
+.editor-overlays legend {
+    margin-bottom: 8px;
+    padding: 0;
+    font-weight: 500;
+}
+
+.editor-overlay-option {
+    position: relative;
+    width: 104px;
+    margin: 0 8px 8px 0;
+    font-size: 0.8125rem;
+    text-align: center;
+    cursor: pointer;
+}
+
+.editor-overlay-option input {
+    position: absolute;
+    opacity: 0;
+}
+
+.editor-overlay-option img {
+    width: 100%;
+    height: auto;
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    background: var(--muted);
+}
+
+.editor-overlay-option input:checked + img {
+    border-color: var(--primary);
+}
+
+.editor-overlay-option input:focus + img {
+    box-shadow: 0 0 0 2px var(--ring);
+}
+
+.editor-actions {
+    display: flex;
+    flex-wrap: wrap;
+    margin-top: 8px;
+}
+
+.editor-actions .btn {
+    margin: 0 8px 8px 0;
+}
+
+.editor-side {
+    width: 220px;
+}
+
+.editor-side h2 {
+    margin: 0 0 16px;
+    font-size: 1.125rem;
+}
+
+.editor-thumbs {
+    max-height: 720px;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+}
+
+.editor-thumbs li {
+    margin-bottom: 16px;
+}
+
+.editor-thumbs img {
+    width: 100%;
+    height: auto;
+    border-radius: 8px;
+    background: var(--muted);
+}
+
+.editor-delete button {
+    padding: 4px 0;
+    border: 0;
+    background: none;
+    color: var(--destructive);
+    font: inherit;
+    font-size: 0.8125rem;
+    cursor: pointer;
+}
+
+@media (max-width: 760px) {
+    .editor {
+        display: block;
+    }
+
+    .editor-main {
+        max-width: none;
+    }
+
+    .editor-side {
+        width: auto;
+        margin-top: 32px;
+    }
+
+    .editor-thumbs {
+        display: flex;
+        flex-wrap: wrap;
+        max-height: none;
+    }
+
+    .editor-thumbs li {
+        width: 50%;
+        padding-right: 8px;
+    }
+}
+
 /* ---------- Small screens ---------- */
 
 @media (max-width: 480px) {

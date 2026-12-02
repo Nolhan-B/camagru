@@ -106,5 +106,280 @@
         observer.observe(pagination);
     }
 
+    /*
+     * Photo editor: choose a source (webcam or file), preview it with the
+     * overlay on top, then publish. Both sources end up in the same 800x600
+     * canvas, sent as the "photo" file. The overlay here is only a preview:
+     * the final image is composed by the server.
+     */
+    function initEditor() {
+        var editor = document.getElementById('editor');
+        if (!editor || !window.fetch || !window.FormData || !window.DOMParser) {
+            return;
+        }
+
+        function byId(id) {
+            return document.getElementById('editor-' + id);
+        }
+
+        var form = byId('form');
+        var video = byId('video');
+        var canvas = byId('canvas');
+        var overlay = byId('overlay');
+        var fileInput = byId('file');
+        var captureButton = byId('capture');
+        var publishButton = byId('publish');
+        var errorBox = byId('error');
+
+        var mode = 'choice'; // choice | webcam | photo
+        var photoSource = null; // webcam | file
+        var stream = null;
+        var sending = false;
+        var request = 0; // ignores a webcam/file that answers after the user moved on
+
+        function selectedOverlay() {
+            return form.querySelector('input[name="overlay"]:checked');
+        }
+
+        function showError(message) {
+            errorBox.textContent = message;
+            errorBox.hidden = message === '';
+        }
+
+        function update() {
+            var selected = selectedOverlay();
+            var ready = selected !== null && !sending;
+
+            byId('choice').hidden = mode !== 'choice';
+            video.hidden = mode !== 'webcam';
+            canvas.hidden = mode !== 'photo';
+            overlay.hidden = mode === 'choice' || selected === null;
+            if (selected) {
+                overlay.src = '/overlays/' + encodeURIComponent(selected.value) + '.png';
+            }
+
+            captureButton.hidden = mode === 'photo';
+            captureButton.disabled = !ready || mode !== 'webcam' || video.videoWidth === 0;
+            publishButton.hidden = mode !== 'photo';
+            publishButton.disabled = !ready;
+            publishButton.textContent = sending ? 'Publication…' : 'Publier';
+            byId('retake').hidden = mode !== 'photo';
+            byId('retake').disabled = sending;
+            byId('retake').textContent = photoSource === 'file' ? 'Choisir une autre photo' : 'Reprendre';
+            byId('back').hidden = mode === 'choice';
+            byId('back').disabled = sending;
+            byId('hint').hidden = selected !== null;
+        }
+
+        function stopWebcam() {
+            if (stream) {
+                stream.getTracks().forEach(function (track) {
+                    track.stop();
+                });
+                stream = null;
+            }
+        }
+
+        function setMode(newMode) {
+            mode = newMode;
+            if (mode !== 'webcam') {
+                stopWebcam();
+            }
+            update();
+        }
+
+        function getWebcam() {
+            var constraints = { video: { width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false };
+            if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+                return navigator.mediaDevices.getUserMedia(constraints);
+            }
+            return new Promise(function (resolve, reject) {
+                // Chrome 46 only has the prefixed callback version
+                if (!navigator.webkitGetUserMedia) {
+                    reject(new Error('unsupported'));
+                    return;
+                }
+                navigator.webkitGetUserMedia({ video: true, audio: false }, resolve, reject);
+            });
+        }
+
+        function startWebcam() {
+            var current = ++request;
+            showError('');
+            getWebcam().then(function (newStream) {
+                if (current !== request) {
+                    newStream.getTracks().forEach(function (track) {
+                        track.stop();
+                    });
+                    return;
+                }
+                stream = newStream;
+                photoSource = 'webcam';
+                if ('srcObject' in video) {
+                    video.srcObject = stream;
+                } else {
+                    video.src = URL.createObjectURL(stream);
+                }
+                setMode('webcam');
+            }).catch(function () {
+                if (current === request) {
+                    setMode('choice');
+                    showError('Webcam indisponible ou accès refusé. Tu peux importer une photo à la place.');
+                }
+            });
+        }
+
+        // Fills the canvas like CSS object-fit: cover, so the result matches the preview
+        function drawCover(source, width, height, mirror) {
+            var context = canvas.getContext('2d');
+            var scale = Math.max(canvas.width / width, canvas.height / height);
+            var w = width * scale;
+            var h = height * scale;
+
+            context.save();
+            context.fillStyle = '#fff'; // transparent PNGs: JPEG has no alpha
+            context.fillRect(0, 0, canvas.width, canvas.height);
+            if (mirror) {
+                context.translate(canvas.width, 0);
+                context.scale(-1, 1);
+            }
+            context.drawImage(source, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
+            context.restore();
+        }
+
+        function loadFile(file) {
+            var current = ++request;
+            var url = URL.createObjectURL(file);
+            var image = new Image();
+            showError('');
+            image.onload = function () {
+                URL.revokeObjectURL(url);
+                if (current === request) {
+                    drawCover(image, image.naturalWidth, image.naturalHeight, false);
+                    photoSource = 'file';
+                    setMode('photo');
+                }
+            };
+            image.onerror = function () {
+                URL.revokeObjectURL(url);
+                if (current === request) {
+                    showError('Ce fichier n\'est pas une image lisible.');
+                }
+            };
+            image.src = url;
+        }
+
+        function canvasToBlob(callback) {
+            if (canvas.toBlob) {
+                canvas.toBlob(callback, 'image/jpeg', 0.92);
+                return;
+            }
+            // Chrome < 50
+            var binary = atob(canvas.toDataURL('image/jpeg', 0.92).split(',')[1]);
+            var bytes = new Uint8Array(binary.length);
+            for (var i = 0; i < binary.length; i++) {
+                bytes[i] = binary.charCodeAt(i);
+            }
+            callback(new Blob([bytes], { type: 'image/jpeg' }));
+        }
+
+        // The server redirects to /editor: take the message and thumbnails from that page
+        function showResult(html, url) {
+            var doc = new DOMParser().parseFromString(html, 'text/html');
+            var photos = doc.getElementById('editor-photos');
+            if (!photos) {
+                window.location.href = url; // e.g. logged out meanwhile
+                return;
+            }
+            var oldFlash = document.querySelector('.flash');
+            var flash = doc.querySelector('.flash');
+            if (oldFlash) {
+                oldFlash.parentNode.removeChild(oldFlash);
+            }
+            if (flash) {
+                editor.parentNode.insertBefore(flash, editor);
+                flash.scrollIntoView(false);
+            }
+            byId('photos').innerHTML = photos.innerHTML;
+            // Keep the photo on screen after an error, so the user can retry
+            if (!flash || !flash.classList.contains('alert-error')) {
+                setMode('choice');
+            }
+        }
+
+        function publish() {
+            sending = true;
+            showError('');
+            update();
+            canvasToBlob(function (blob) {
+                var data = new FormData();
+                data.append('csrf', form.querySelector('input[name="csrf"]').value);
+                data.append('overlay', selectedOverlay().value);
+                data.append('photo', blob, 'photo.jpg');
+
+                fetch(form.getAttribute('action'), { method: 'POST', body: data, credentials: 'same-origin' })
+                    .then(function (response) {
+                        if (!response.ok) {
+                            throw new Error('HTTP ' + response.status);
+                        }
+                        return response.text().then(function (html) {
+                            sending = false;
+                            showResult(html, response.url);
+                            update();
+                        });
+                    })
+                    .catch(function () {
+                        sending = false;
+                        showError('La publication a échoué. Recharge la page et réessaie.');
+                        update();
+                    });
+            });
+        }
+
+        byId('use-webcam').addEventListener('click', startWebcam);
+        byId('use-file').addEventListener('click', function () {
+            fileInput.click();
+        });
+        fileInput.addEventListener('change', function () {
+            if (fileInput.files.length > 0) {
+                loadFile(fileInput.files[0]);
+            }
+            fileInput.value = ''; // picking the same file again must fire "change"
+        });
+        video.addEventListener('loadeddata', update);
+        captureButton.addEventListener('click', function () {
+            drawCover(video, video.videoWidth, video.videoHeight, true);
+            setMode('photo');
+        });
+        byId('retake').addEventListener('click', function () {
+            if (photoSource === 'file') {
+                fileInput.click();
+            } else {
+                startWebcam();
+            }
+        });
+        byId('back').addEventListener('click', function () {
+            request++;
+            showError('');
+            setMode('choice');
+        });
+        form.addEventListener('change', update);
+        form.addEventListener('submit', function (event) {
+            event.preventDefault();
+            if (mode === 'photo' && selectedOverlay() && !sending) {
+                publish();
+            }
+        });
+        byId('photos').addEventListener('submit', function (event) {
+            if (!window.confirm('Supprimer cette photo ?')) {
+                event.preventDefault();
+            }
+        });
+        window.addEventListener('pagehide', stopWebcam);
+
+        update();
+    }
+
     initInfiniteScroll();
+    initEditor();
 })();
