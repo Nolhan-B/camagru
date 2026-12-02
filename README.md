@@ -1,104 +1,104 @@
 # Camagru
 
-Application web de partage de photos : on prend une photo à la webcam (ou on en importe une), on y superpose une image, et on la publie dans une galerie publique où les autres peuvent l'aimer et la commenter.
+A photo-sharing web app: take a photo with your webcam (or upload one), put an overlay on it, and publish it to a public gallery where others can like and comment on it.
 
-PHP 8.3 sans framework, MariaDB, Nginx, HTML/CSS/JavaScript natifs. Aucune dépendance externe.
+PHP 8.3 without a framework, MariaDB, Nginx, native HTML/CSS/JavaScript. No external dependencies.
 
-## Lancer le projet
+## Getting started
 
-Prérequis : Docker avec Docker Compose 2.24 ou plus, et `make`.
+Requirements: Docker with Docker Compose 2.24 or later, and `make`.
 
 ```bash
-cp .env.example .env    # puis changer les mots de passe
+cp .env.example .env    # then change the passwords
 make
 ```
 
-| Adresse | Contenu |
+| Address | Content |
 |---|---|
-| http://localhost:8080 | le site |
-| http://localhost:8025 | Mailpit, qui reçoit tous les emails envoyés par le site |
+| http://localhost:8080 | the site |
+| http://localhost:8025 | Mailpit, which receives every email sent by the site |
 
-Les emails ne sortent pas de la machine : le lien de confirmation d'un compte se trouve dans Mailpit.
+Emails never leave the machine: the link that confirms an account is in Mailpit.
 
-La webcam demande `localhost` ou HTTPS. Depuis un autre appareil, en HTTP, seul l'import de photo fonctionne.
+The webcam requires `localhost` or HTTPS. From another device over HTTP, only photo upload works.
 
-| Commande | Effet |
+| Command | Effect |
 |---|---|
-| `make` | construit et lance les conteneurs |
-| `make down` | arrête les conteneurs |
-| `make logs` | affiche les logs |
-| `make db` | ouvre une console SQL |
-| `make reset` | **efface la base et les photos**, puis relance |
-| `make fclean` | efface aussi l'image Docker construite |
+| `make` | builds and starts the containers |
+| `make down` | stops the containers |
+| `make logs` | shows the logs |
+| `make db` | opens an SQL console |
+| `make reset` | **deletes the database and the photos**, then restarts |
+| `make fclean` | deletes the database, the photos and the built Docker image |
 
-`docker/db/init.sql` n'est exécuté que sur une base vide : après un changement de schéma, il faut un `make reset`.
+`docker/db/init.sql` only runs on an empty database: after a schema change, run `make reset`.
 
-## Fonctionnalités
+## Features
 
-- **Comptes** : inscription avec confirmation par email, connexion, déconnexion depuis toutes les pages, mot de passe oublié, modification du nom, de l'email et du mot de passe.
-- **Galerie publique** : photos de la plus récente à la plus ancienne, 5 par page, likes et commentaires pour les utilisateurs connectés.
-- **Notifications** : email à l'auteur quand sa photo est aimée ou commentée, désactivable dans le profil.
-- **Éditeur** : webcam ou import, choix de l'image à superposer, miniatures de ses photos, suppression des siennes uniquement. L'image finale est composée par le serveur avec GD.
+- **Accounts**: registration with email confirmation, login, logout from every page, forgotten password, and changes to the username, email and password.
+- **Public gallery**: photos from newest to oldest, 5 per page, with likes and comments for logged-in users.
+- **Notifications**: the author gets an email when their photo is liked or commented on. This can be turned off in the profile.
+- **Editor**: webcam or upload, choice of overlay, thumbnails of your own photos, and deletion of your own photos only. The server composes the final image with GD.
 
-### Bonus
+### Bonuses
 
-- Aperçu en direct de l'image superposée sur la webcam
-- Scroll infini, avec les liens de pagination en solution de repli
-- Publication, likes, commentaires et suppression en AJAX
-- Partage sur Facebook, X et WhatsApp, avec balises Open Graph
-- Limitation des tentatives de connexion
+- Live preview of the overlay on the webcam
+- Infinite scroll, with pagination links as a fallback
+- Publishing, likes, comments and deletion over AJAX
+- Sharing on Facebook, X and WhatsApp, with Open Graph tags
+- Login rate limiting
 
 ## Architecture
 
 ```
-public/          seul dossier servi par Nginx
-  index.php      point d'entrée unique et table des routes
-  css/ js/       styles et JavaScript
-  overlays/      images à superposer (PNG transparents, 800x600)
+public/          the only folder served by Nginx
+  index.php      single entry point and route table
+  css/ js/       styles and JavaScript
+  overlays/      overlays (transparent PNGs, 800x600)
 src/
-  Controllers/   lisent la requête, choisissent la réponse
-  Repositories/  toutes les requêtes SQL
-  Models/        objets en lecture seule (User, Image, Comment)
-  Validators/    règles de validation des formulaires
-  ImageComposer.php  vérification, recadrage et superposition (GD)
+  Controllers/   read the request, choose the response
+  Repositories/  SQL queries
+  Models/        read-only objects (User, Image, Comment)
+  Validators/    form validation rules
+  ImageComposer.php  checks, cropping and overlay (GD)
   Mailer.php     emails
-  Database.php   connexion PDO
-  helpers.php    rendu des vues, CSRF, session, échappement
-views/           HTML, sans logique métier
-docker/          configuration de Nginx, PHP et MariaDB
-tests/           tests de bout en bout (shell) et tests des validateurs
-data/            base et photos, hors de git
+  Database.php   PDO connection
+  helpers.php    view rendering, CSRF, session, escaping
+views/           HTML, no business logic
+docker/          Nginx, PHP and MariaDB configuration
+tests/           end-to-end tests (shell) and validator tests
+data/            database and photos, not tracked by git
 ```
 
-Trajet d'une requête : Nginx sert directement les fichiers statiques et envoie le reste à `public/index.php`, qui appelle le contrôleur associé à la méthode et au chemin.
+Path of a request: Nginx serves static files directly and sends everything else to `public/index.php`, which calls the controller registered for that method and path.
 
-Les clés numériques restent internes à la base. Les URLs et les formulaires n'utilisent que des UUID.
+Numeric keys stay inside the database. URLs and forms only use UUIDs.
 
-## Sécurité
+## Security
 
-| Risque | Protection |
+| Risk | Protection |
 |---|---|
-| Mots de passe | `password_hash()` (bcrypt), complexité vérifiée côté serveur |
-| Injection SQL | requêtes préparées natives de PDO (`EMULATE_PREPARES` désactivé) |
-| XSS | `ps()` (`htmlspecialchars`) dans les vues, `textContent` en JavaScript, Content-Security-Policy |
-| CSRF | jeton de session vérifié sur chaque POST, cookie `SameSite=Lax` |
-| Upload malveillant | type et dimensions vérifiés, image redessinée par GD, fichier d'origine jamais conservé, aucun PHP exécuté dans `/uploads/` |
-| Accès aux données d'autrui | propriétaire vérifié dans la requête SQL de suppression |
-| Vol ou fixation de session | cookie `HttpOnly`, identifiant régénéré à la connexion |
-| Liens envoyés par email | jetons aléatoires à usage unique, seul leur hash est en base, 1 heure de validité pour la réinitialisation |
-| Force brute | 5 échecs par compte et par IP, 30 par IP, sur 15 minutes |
-| Clickjacking | `X-Frame-Options: DENY` et `frame-ancestors 'none'` |
-| Secrets | dans `.env`, ignoré par git |
+| Passwords | `password_hash()` (bcrypt), complexity checked on the server |
+| SQL injection | native PDO prepared statements (`EMULATE_PREPARES` disabled) |
+| XSS | `ps()` (`htmlspecialchars`) in views, `textContent` in JavaScript, Content-Security-Policy |
+| CSRF | session token checked on every POST, `SameSite=Lax` cookie |
+| Malicious upload | type and dimensions checked, image redrawn by GD, original file never kept, no PHP executed in `/uploads/` |
+| Access to other users' data | owner checked in the SQL delete query |
+| Session theft or fixation | `HttpOnly` cookie, session id regenerated at login |
+| Links sent by email | random single-use tokens, only their hash is stored, reset links valid for 1 hour |
+| Brute force | 5 failures per account and IP, 30 per IP, over 15 minutes |
+| Clickjacking | `X-Frame-Options: DENY` and `frame-ancestors 'none'` |
+| Secrets | in `.env`, ignored by git |
 
-## Choix techniques
+## Technical choices
 
-- **Formulaires refusés en 200** : Chrome écrit une erreur dans la console pour toute page 4xx, ce que le sujet interdit. Les pages inexistantes (404) et les jetons CSRF invalides (403) gardent leur code.
-- **Logs de MariaDB désactivés** : le serveur écrit toujours des lignes au démarrage. Pour déboguer, commenter les trois lignes indiquées dans `docker-compose.yml`.
-- **JavaScript ES5 et CSS sans variables** : le sujet demande Firefox 41 et Chrome 46. Les fonctions plus récentes sont détectées avant d'être utilisées.
+- **Refused forms answer 200**: Chrome logs a console error for every 4xx page, which the subject forbids. Missing pages (404) and invalid CSRF tokens (403) keep their status.
+- **MariaDB logs disabled**: the server always writes lines at startup. To debug it, comment out the three lines indicated in `docker-compose.yml`.
+- **ES5 JavaScript and CSS without variables**: the subject requires Firefox 41 and Chrome 46. Newer features are detected before use.
 
 ## Tests
 
-Les tests s'exécutent sur le site lancé et **créent des comptes et des photos** dans la base. `make reset` permet de repartir de zéro.
+The tests run against the running site and **create accounts and photos** in the database. Use `make reset` to start from scratch.
 
 ```bash
 docker compose exec php php tests/validator_test.php
@@ -107,13 +107,13 @@ for t in auth_flow resend_verification password_reset profile gallery user_profi
 done
 ```
 
-Pour remplir la galerie avec des images générées :
+To fill the gallery with generated images:
 
 ```bash
 docker compose exec php php tests/seed_images.php 12
 ```
 
-## Limites connues
+## Known limitations
 
-- Les liens de partage pointent vers `APP_URL`. Avec `localhost`, les réseaux sociaux ne peuvent pas afficher l'aperçu de la photo.
-- La pagination utilise `OFFSET` : si une photo est supprimée pendant le défilement, un post peut être sauté jusqu'au rechargement.
+- Share links point to `APP_URL`. With `localhost`, social networks cannot show a preview of the photo.
+- Pagination uses `OFFSET`: if a photo is deleted while someone is scrolling, a post may be skipped until the page is reloaded.

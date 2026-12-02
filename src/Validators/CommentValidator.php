@@ -13,13 +13,13 @@ final class CommentValidator
     public static function content(string $content): ?string
     {
         if ($content === '') {
-            return 'Le commentaire est vide.';
+            return 'The comment is empty.';
         }
         if (!mb_check_encoding($content, 'UTF-8')) {
-            return 'Le commentaire contient des caractères invalides.';
+            return 'The comment contains invalid characters.';
         }
         if (mb_strlen($content, 'UTF-8') > self::MAX_LENGTH) {
-            return 'Le commentaire est trop long (1000 caractères maximum).';
+            return 'The comment is too long (1000 characters maximum).';
         }
         return null;
     }

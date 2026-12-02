@@ -30,7 +30,7 @@ function csrf_check(): void
 
     if ($expected === '' || !is_string($received) || !hash_equals($expected, $received)) {
         http_response_code(403);
-        echo 'Requête invalide';
+        echo 'Invalid request';
         exit();
     }
 }
@@ -99,7 +99,7 @@ function require_login(): User
 {
     $user = current_user();
     if ($user === null) {
-        flash('error', 'Connecte-toi pour accéder à cette page.');
+        flash('error', 'Log in to access this page.');
         if (wants_json()) {
             // fetch() would follow a redirect silently: let app.js change the page
             json_response(['redirect' => '/login']);
@@ -186,12 +186,12 @@ function image_url(string $uuid): string
 
 function format_date(string $datetime): string
 {
-    return date('d/m/Y à H:i', strtotime($datetime));
+    return date('M j, Y, H:i', strtotime($datetime));
 }
 
 function not_found(): never
 {
     http_response_code(404);
-    render('404', ['title' => 'Page introuvable']);
+    render('404', ['title' => 'Page not found']);
     exit();
 }

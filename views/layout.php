@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -15,17 +15,17 @@
         <div class="container header-inner">
             <a href="/" class="brand">Camagru</a>
             <nav class="nav">
-                <a href="/">Galerie</a>
+                <a href="/">Gallery</a>
                 <?php if (current_user() !== null): ?>
-                    <a href="/editor">Créer</a>
-                    <a href="/profile">Profil</a>
+                    <a href="/editor">Create</a>
+                    <a href="/profile">Profile</a>
                     <form method="post" action="/logout" class="nav-logout">
                         <input type="hidden" name="csrf" value="<?= ps(get_csrf_token()) ?>">
-                        <button type="submit">Déconnexion</button>
+                        <button type="submit">Log out</button>
                     </form>
                 <?php else: ?>
-                    <a href="/login">Connexion</a>
-                    <a href="/register" class="btn btn-small">Inscription</a>
+                    <a href="/login">Log in</a>
+                    <a href="/register" class="btn btn-small">Sign up</a>
                 <?php endif; ?>
             </nav>
         </div>
@@ -39,7 +39,7 @@
     </main>
 
     <footer class="site-footer">
-        <div class="container">Camagru · projet 42</div>
+        <div class="container">Camagru · 42 project</div>
     </footer>
 
     <script src="/js/app.js"></script>

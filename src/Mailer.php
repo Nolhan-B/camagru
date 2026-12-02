@@ -19,36 +19,36 @@ final class Mailer
     public static function sendVerification(string $to, string $username, string $token): bool
     {
         $link = self::url('/verify?token=' . $token);
-        $body = "Bonjour $username,\n\n"
-            . "Merci pour ton inscription sur Camagru. Confirme ton adresse email en ouvrant ce lien :\n\n"
+        $body = "Hello $username,\n\n"
+            . "Thanks for signing up to Camagru. Confirm your email address by opening this link:\n\n"
             . "$link\n\n"
-            . "Si tu n'es pas à l'origine de cette inscription, ignore cet email.\n";
+            . "If you did not sign up, ignore this email.\n";
 
-        return self::send($to, 'Confirme ton compte Camagru', $body);
+        return self::send($to, 'Confirm your Camagru account', $body);
     }
 
     public static function sendEmailChange(string $to, string $username, string $token): bool
     {
         $link = self::url('/verify?token=' . $token);
-        $body = "Bonjour $username,\n\n"
-            . "Tu as demandé à utiliser cette adresse pour ton compte Camagru. Confirme-la en ouvrant ce lien :\n\n"
+        $body = "Hello $username,\n\n"
+            . "You asked to use this address for your Camagru account. Confirm it by opening this link:\n\n"
             . "$link\n\n"
-            . "Tant que tu ne l'as pas confirmée, ton ancienne adresse reste active.\n"
-            . "Si tu n'es pas à l'origine de cette demande, ignore cet email.\n";
+            . "Until you confirm it, your old address stays active.\n"
+            . "If you did not request this, ignore this email.\n";
 
-        return self::send($to, 'Confirme ta nouvelle adresse email', $body);
+        return self::send($to, 'Confirm your new email address', $body);
     }
 
     public static function sendPasswordReset(string $to, string $username, string $token): bool
     {
         $link = self::url('/reset-password?token=' . $token);
-        $body = "Bonjour $username,\n\n"
-            . "Tu as demandé à réinitialiser ton mot de passe Camagru. Ouvre ce lien pour en choisir un nouveau :\n\n"
+        $body = "Hello $username,\n\n"
+            . "You asked to reset your Camagru password. Open this link to choose a new one:\n\n"
             . "$link\n\n"
-            . "Ce lien est valable 1 heure et ne peut servir qu'une fois.\n"
-            . "Si tu n'es pas à l'origine de cette demande, ignore cet email : ton mot de passe ne change pas.\n";
+            . "This link is valid for 1 hour and can only be used once.\n"
+            . "If you did not request this, ignore this email: your password will not change.\n";
 
-        return self::send($to, 'Réinitialise ton mot de passe Camagru', $body);
+        return self::send($to, 'Reset your Camagru password', $body);
     }
 
     public static function sendCommentNotification(
@@ -59,23 +59,23 @@ final class Mailer
         string $imageUuid,
     ): bool {
         $link = self::url('/image?id=' . $imageUuid);
-        $body = "Bonjour $username,\n\n"
-            . "$commenter a commenté une de tes photos :\n\n"
-            . "« $comment »\n\n"
-            . "Voir la photo : $link\n\n"
-            . "Tu peux désactiver ces notifications depuis ton profil : " . self::url('/profile') . "\n";
+        $body = "Hello $username,\n\n"
+            . "$commenter commented on one of your photos:\n\n"
+            . "\"$comment\"\n\n"
+            . "View the photo: $link\n\n"
+            . "You can turn off these notifications in your profile: " . self::url('/profile') . "\n";
 
-        return self::send($to, 'Nouveau commentaire sur ta photo', $body);
+        return self::send($to, 'New comment on your photo', $body);
     }
 
     public static function sendLikeNotification(string $to, string $username, string $liker, string $imageUuid): bool
     {
-        $body = "Bonjour $username,\n\n"
-            . "$liker aime une de tes photos.\n\n"
-            . 'Voir la photo : ' . self::url('/image?id=' . $imageUuid) . "\n\n"
-            . 'Tu peux désactiver ces notifications depuis ton profil : ' . self::url('/profile') . "\n";
+        $body = "Hello $username,\n\n"
+            . "$liker likes one of your photos.\n\n"
+            . 'View the photo: ' . self::url('/image?id=' . $imageUuid) . "\n\n"
+            . 'You can turn off these notifications in your profile: ' . self::url('/profile') . "\n";
 
-        return self::send($to, 'Nouveau j\'aime sur ta photo', $body);
+        return self::send($to, 'New like on your photo', $body);
     }
 
     private static function url(string $path): string

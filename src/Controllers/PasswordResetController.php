@@ -6,7 +6,7 @@ final class PasswordResetController
 {
     public static function showForgot(): void
     {
-        render('forgot_password', ['title' => 'Mot de passe oublié']);
+        render('forgot_password', ['title' => 'Forgot password']);
     }
 
     public static function forgot(): void
@@ -16,7 +16,7 @@ final class PasswordResetController
         $email = trim(input_string($_POST, 'email'));
         $error = UserValidator::email($email);
         if ($error !== null) {
-            render('forgot_password', ['title' => 'Mot de passe oublié', 'error' => $error, 'oldEmail' => $email]);
+            render('forgot_password', ['title' => 'Forgot password', 'error' => $error, 'oldEmail' => $email]);
             return;
         }
 
@@ -33,8 +33,8 @@ final class PasswordResetController
 
         // Same answer whether the email exists or not: no account enumeration
         render('message', [
-            'title' => 'Vérifie tes emails',
-            'message' => 'Si un compte est associé à cette adresse, un lien de réinitialisation valable 1 heure vient d\'y être envoyé.',
+            'title' => 'Check your emails',
+            'message' => 'If an account uses this address, a reset link valid for 1 hour has just been sent to it.',
         ]);
     }
 
@@ -45,7 +45,7 @@ final class PasswordResetController
             self::renderInvalidLink();
             return;
         }
-        render('reset_password', ['title' => 'Nouveau mot de passe', 'token' => $token]);
+        render('reset_password', ['title' => 'New password', 'token' => $token]);
     }
 
     public static function reset(): void
@@ -64,10 +64,10 @@ final class PasswordResetController
 
         $errors = array_filter(['password' => UserValidator::password($password)]);
         if ($password !== $confirm) {
-            $errors['password_confirm'] = 'Les mots de passe ne correspondent pas.';
+            $errors['password_confirm'] = 'The passwords do not match.';
         }
         if ($errors !== []) {
-            render('reset_password', ['title' => 'Nouveau mot de passe', 'token' => $token, 'errors' => $errors]);
+            render('reset_password', ['title' => 'New password', 'token' => $token, 'errors' => $errors]);
             return;
         }
 
@@ -82,10 +82,10 @@ final class PasswordResetController
         LoginAttemptRepository::clear($user->username, $_SERVER['REMOTE_ADDR']);
 
         render('message', [
-            'title' => 'Mot de passe modifié',
-            'message' => 'Ton mot de passe a été modifié, tu peux maintenant te connecter.',
+            'title' => 'Password updated',
+            'message' => 'Your password has been updated, you can now log in.',
             'link' => '/login',
-            'linkLabel' => 'Se connecter',
+            'linkLabel' => 'Log in',
         ]);
     }
 
@@ -100,10 +100,10 @@ final class PasswordResetController
     private static function renderInvalidLink(): void
     {
         render('message', [
-            'title' => 'Lien invalide',
-            'message' => 'Ce lien de réinitialisation est invalide, expiré ou a déjà été utilisé.',
+            'title' => 'Invalid link',
+            'message' => 'This reset link is invalid, expired or has already been used.',
             'link' => '/forgot-password',
-            'linkLabel' => 'Demander un nouveau lien',
+            'linkLabel' => 'Request a new link',
         ]);
     }
 }

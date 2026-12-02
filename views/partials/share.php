@@ -1,7 +1,7 @@
 <?php
 /** @var Image $image */
 $shareUrl = absolute_url('/image?id=' . $image->uuid);
-$shareText = 'Photo de ' . $image->authorUsername . ' sur Camagru';
+$shareText = 'Photo by ' . $image->authorUsername . ' on Camagru';
 // Plain links: no third-party script, so nothing is sent before the click
 $shareLinks = [
     'Facebook' => 'https://www.facebook.com/sharer/sharer.php?' . http_build_query(['u' => $shareUrl]),
@@ -10,11 +10,11 @@ $shareLinks = [
 ];
 ?>
 <details class="share">
-    <summary>Partager</summary>
+    <summary>Share</summary>
     <div class="share-links">
         <?php foreach ($shareLinks as $network => $link): ?>
             <a href="<?= ps($link) ?>" target="_blank" rel="noopener noreferrer"><?= ps($network) ?></a>
         <?php endforeach; ?>
-        <button type="button" class="share-copy" data-url="<?= ps($shareUrl) ?>">Copier le lien</button>
+        <button type="button" class="share-copy" data-url="<?= ps($shareUrl) ?>">Copy link</button>
     </div>
 </details>

@@ -23,7 +23,7 @@ final class GalleryController
 
         $images = ImageRepository::findPage(self::PER_PAGE, ($page - 1) * self::PER_PAGE);
         render('gallery', [
-            'title' => $page === 1 ? 'Galerie' : "Galerie · page $page",
+            'title' => $page === 1 ? 'Gallery' : "Gallery · page $page",
             'posts' => self::posts($images),
             'page' => $page,
             'totalPages' => $totalPages,

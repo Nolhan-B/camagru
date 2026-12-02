@@ -1,6 +1,6 @@
 <section class="auth-card">
-    <h1>Mot de passe oublié</h1>
-    <p class="auth-subtitle">Entre ton adresse email, on t'envoie un lien pour en choisir un nouveau.</p>
+    <h1>Forgot password</h1>
+    <p class="auth-subtitle">Enter your email address and we will send you a link to choose a new password.</p>
 
     <form method="post" action="/forgot-password" class="form">
         <input type="hidden" name="csrf" value="<?= ps(get_csrf_token()) ?>">
@@ -15,8 +15,8 @@
             <?php endif; ?>
         </div>
 
-        <button type="submit" class="btn btn-block">Envoyer le lien</button>
+        <button type="submit" class="btn btn-block">Send the link</button>
     </form>
 
-    <p class="auth-switch"><a href="/login">Retour à la connexion</a></p>
+    <p class="auth-switch"><a href="/login">Back to log in</a></p>
 </section>

@@ -6,18 +6,18 @@ final class EditorController
 {
     // Whitelist: public/overlays/<key>.png => label
     private const OVERLAYS = [
-        'cadre' => 'Cadre',
-        'chat' => 'Chat',
-        'lunettes' => 'Lunettes',
-        'couronne' => 'Couronne',
-        'coeurs' => 'Cœurs',
+        'frame' => 'Frame',
+        'cat' => 'Cat',
+        'sunglasses' => 'Sunglasses',
+        'crown' => 'Crown',
+        'hearts' => 'Hearts',
     ];
 
     public static function show(): void
     {
         $user = require_login();
         render('editor', [
-            'title' => 'Créer une photo',
+            'title' => 'Create a photo',
             'overlays' => self::OVERLAYS,
             'images' => ImageRepository::findByUser($user->id),
         ]);
@@ -34,13 +34,13 @@ final class EditorController
 
         $overlay = input_string($_POST, 'overlay');
         if (!isset(self::OVERLAYS[$overlay])) {
-            self::fail('Choisis une image à superposer.');
+            self::fail('Choose an overlay.');
         }
 
         $path = self::uploadedPhoto();
         $photo = $path !== null ? ImageComposer::loadPhoto($path) : null;
         if ($photo === null) {
-            self::fail('Photo invalide : PNG ou JPEG, 5 Mo et 12 mégapixels maximum.');
+            self::fail('Invalid photo: PNG or JPEG, 5 MB and 12 megapixels maximum.');
         }
 
         $uuid = uuid_v4();
@@ -58,10 +58,10 @@ final class EditorController
             }
         }
         if (!$saved) {
-            self::fail('La photo n\'a pas pu être enregistrée. Réessaie plus tard.');
+            self::fail('The photo could not be saved. Try again later.');
         }
 
-        flash('success', 'Photo publiée.');
+        flash('success', 'Photo published.');
         redirect('/editor');
     }
 

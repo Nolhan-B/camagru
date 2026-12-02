@@ -71,7 +71,7 @@ final class ImageController
             ]);
         }
 
-        flash('success', 'Commentaire publié.');
+        flash('success', 'Comment posted.');
         redirect(self::backUrl($image, '#comments'));
     }
 
@@ -90,7 +90,7 @@ final class ImageController
             unlink($path);
         }
 
-        flash('success', 'Photo supprimée.');
+        flash('success', 'Photo deleted.');
         redirect('/editor');
     }
 
@@ -149,12 +149,12 @@ final class ImageController
     {
         $user = current_user();
         render('image', [
-            'title' => 'Photo de ' . $image->authorUsername,
+            'title' => 'Photo by ' . $image->authorUsername,
             // Open Graph: the preview social networks show for a shared link
             'og' => [
                 'og:type' => 'article',
                 'og:site_name' => 'Camagru',
-                'og:title' => 'Photo de ' . $image->authorUsername . ' sur Camagru',
+                'og:title' => 'Photo by ' . $image->authorUsername . ' on Camagru',
                 'og:url' => absolute_url('/image?id=' . $image->uuid),
                 'og:image' => absolute_url($image->url()),
             ],

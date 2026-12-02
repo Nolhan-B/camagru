@@ -30,8 +30,8 @@ refused() {
     shift
     before="$(count)/$(files)"
     check "$label -> 302" "$(post /editor -F "csrf=$TOKEN" "$@")" 302
-    check "$label : message d'erreur" "$(curl -s -b "$JAR" -c "$JAR" "$BASE/editor" | grep -c 'alert-error flash')" 1
-    check "$label : rien d'enregistré" "$(count)/$(files)" "$before"
+    check "$label: error message" "$(curl -s -b "$JAR" -c "$JAR" "$BASE/editor" | grep -c 'alert-error flash')" 1
+    check "$label: nothing stored" "$(count)/$(files)" "$before"
 }
 
 gd 800 600 imagejpeg > "$TMP/ok.jpg"
@@ -45,9 +45,9 @@ head -c 60 "$TMP/portrait.png" > "$TMP/truncated.png"
 head -c 6000000 /dev/zero > "$TMP/6mb.png"
 { cat "$TMP/ok.jpg"; echo '<?php system("id");'; } > "$TMP/polyglot.jpg"
 
-echo "visiteur"
+echo "visitor"
 check "GET /editor -> 302" "$(status /editor)" 302
-check "POST /editor -> 302" "$(post /editor -F overlay=cadre -F "photo=@$TMP/ok.jpg")" 302
+check "POST /editor -> 302" "$(post /editor -F overlay=frame -F "photo=@$TMP/ok.jpg")" 302
 
 create_verified_user other
 OTHER=$USER
@@ -55,37 +55,37 @@ create_verified_user editor
 login_as "$USER" "$PASS" > /dev/null
 TOKEN=$(csrf /editor)
 
-echo "publication"
-check "bouton de capture désactivé au chargement" "$(curl -s -b "$JAR" "$BASE/editor" | grep -c 'id="editor-capture" disabled')" 1
-check "sans CSRF -> 403" "$(post /editor -F overlay=cadre -F "photo=@$TMP/ok.jpg")" 403
+echo "publishing"
+check "capture button disabled on load" "$(curl -s -b "$JAR" "$BASE/editor" | grep -c 'id="editor-capture" disabled')" 1
+check "no CSRF -> 403" "$(post /editor -F overlay=frame -F "photo=@$TMP/ok.jpg")" 403
 for f in ok.jpg portrait.png 12mp.jpg polyglot.jpg; do
     before=$(count)
-    check "$f -> 302" "$(post /editor -F "csrf=$TOKEN" -F overlay=cadre -F "photo=@$TMP/$f")" 302
-    check "$f enregistrée" "$(count)" "$((before + 1))"
+    check "$f -> 302" "$(post /editor -F "csrf=$TOKEN" -F overlay=frame -F "photo=@$TMP/$f")" 302
+    check "$f stored" "$(count)" "$((before + 1))"
 done
 IMAGE=$(last_image)
-check "fichier servi" "$(status "/uploads/$IMAGE.png")" 200
-check "centre = photo" "$(pixel "$IMAGE" 400 300 | awk -F, '{print ($1 < 10 && $2 < 10 && $3 > 245) ? "bleu" : $0}')" bleu
-check "bord = overlay" "$(pixel "$IMAGE" 400 30)" "138,90,43"
-check "code PHP caché supprimé" "$(curl -s "$BASE/uploads/$IMAGE.png" | grep -ac 'system(')" 0
+check "file served" "$(status "/uploads/$IMAGE.png")" 200
+check "center = photo" "$(pixel "$IMAGE" 400 300 | awk -F, '{print ($1 < 10 && $2 < 10 && $3 > 245) ? "blue" : $0}')" blue
+check "border = overlay" "$(pixel "$IMAGE" 400 30)" "138,90,43"
+check "hidden PHP code removed" "$(curl -s "$BASE/uploads/$IMAGE.png" | grep -ac 'system(')" 0
 
-echo "photos et overlays refusés"
+echo "refused photos and overlays"
 for f in shell.png truncated.png empty.png 6mb.png bomb.png anim.gif; do
-    refused "$f" -F overlay=cadre -F "photo=@$TMP/$f"
+    refused "$f" -F overlay=frame -F "photo=@$TMP/$f"
 done
-refused "sans photo" -F overlay=cadre
-refused "photo[] en tableau" -F overlay=cadre -F "photo[]=@$TMP/ok.jpg"
-refused "sans overlay" -F "photo=@$TMP/ok.jpg"
+refused "no photo" -F overlay=frame
+refused "photo[] as array" -F overlay=frame -F "photo[]=@$TMP/ok.jpg"
+refused "no overlay" -F "photo=@$TMP/ok.jpg"
 refused "overlay ../../.env" -F overlay=../../.env -F "photo=@$TMP/ok.jpg"
-refused "overlay[] en tableau" -F "overlay[]=cadre" -F "photo=@$TMP/ok.jpg"
+refused "overlay[] as array" -F "overlay[]=frame" -F "photo=@$TMP/ok.jpg"
 
-echo "suppression"
+echo "deletion"
 THEIRS=$(seed_image "$OTHER")
-check "image d'un autre -> 404" "$(post /image/delete -d "csrf=$TOKEN" -d "id=$THEIRS")" 404
-check "image d'un autre toujours là" "$(status "/image?id=$THEIRS") $(status "/uploads/$THEIRS.png")" "200 200"
-check "id invalide -> 404" "$(post /image/delete -d "csrf=$TOKEN" -d "id=../../.env")" 404
-check "sans CSRF -> 403" "$(post /image/delete -d "id=$IMAGE")" 403
-check "la sienne -> 302" "$(post /image/delete -d "csrf=$TOKEN" -d "id=$IMAGE")" 302
-check "page et fichier supprimés" "$(status "/image?id=$IMAGE") $(status "/uploads/$IMAGE.png")" "404 404"
+check "someone else's image -> 404" "$(post /image/delete -d "csrf=$TOKEN" -d "id=$THEIRS")" 404
+check "someone else's image still there" "$(status "/image?id=$THEIRS") $(status "/uploads/$THEIRS.png")" "200 200"
+check "invalid id -> 404" "$(post /image/delete -d "csrf=$TOKEN" -d "id=../../.env")" 404
+check "no CSRF -> 403" "$(post /image/delete -d "id=$IMAGE")" 403
+check "own image -> 302" "$(post /image/delete -d "csrf=$TOKEN" -d "id=$IMAGE")" 302
+check "page and file deleted" "$(status "/image?id=$IMAGE") $(status "/uploads/$IMAGE.png")" "404 404"
 
 finish

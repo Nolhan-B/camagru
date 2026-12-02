@@ -15,34 +15,34 @@ page() {
     curl -s -b "$JAR" -c "$JAR" "$BASE/users?id=$1"
 }
 
-echo "accès"
-check "profil existant -> 200" "$(status "/users?id=$UUID")" 200
-check "id invalide -> 404" "$(status '/users?id=nope')" 404
-check "id manquant -> 404" "$(status /users)" 404
-check "id en tableau -> 404" "$(status '/users?id[]=x')" 404
-check "uuid inconnu -> 404" "$(status '/users?id=00000000-0000-4000-8000-000000000000')" 404
+echo "access"
+check "existing profile -> 200" "$(status "/users?id=$UUID")" 200
+check "invalid id -> 404" "$(status '/users?id=nope')" 404
+check "missing id -> 404" "$(status /users)" 404
+check "array id -> 404" "$(status '/users?id[]=x')" 404
+check "unknown uuid -> 404" "$(status '/users?id=00000000-0000-4000-8000-000000000000')" 404
 
-echo "contenu"
+echo "content"
 PAGE=$(page "$UUID")
-check "pseudo affiché" "$(echo "$PAGE" | grep -c "<h1>$USER</h1>")" 1
-check "email jamais affiché" "$(echo "$PAGE" | grep -c "$EMAIL")" 0
-check "sa photo listée" "$(echo "$PAGE" | grep -c "/image?id=$IMAGE")" 1
-check "pas les photos des autres" "$(echo "$PAGE" | grep -c "/image?id=$OTHER_IMAGE")" 0
-check "visiteur : pas de bouton Paramètres" "$(echo "$PAGE" | grep -c 'href="/profile"')" 0
-check "lien depuis la galerie" "$(curl -s "$BASE/" | grep -c "/users?id=$UUID")" 1
+check "username shown" "$(echo "$PAGE" | grep -c "<h1>$USER</h1>")" 1
+check "email never shown" "$(echo "$PAGE" | grep -c "$EMAIL")" 0
+check "their photo listed" "$(echo "$PAGE" | grep -c "/image?id=$IMAGE")" 1
+check "no photos from others" "$(echo "$PAGE" | grep -c "/image?id=$OTHER_IMAGE")" 0
+check "visitor: no Settings button" "$(echo "$PAGE" | grep -c 'href="/profile"')" 0
+check "link from the gallery" "$(curl -s "$BASE/" | grep -c "/users?id=$UUID")" 1
 
-echo "commentaires"
+echo "comments"
 login_as "$USER" "$PASS" > /dev/null
 TOKEN=$(csrf "/image?id=$OTHER_IMAGE")
 post /image/comment -d "csrf=$TOKEN" -d "id=$OTHER_IMAGE" --data-urlencode "content=<b>top</b>" > /dev/null
 PAGE=$(page "$UUID")
-check "commentaire listé" "$(echo "$PAGE" | grep -c '&lt;b&gt;top&lt;/b&gt;')" 1
-check "miniature du post commenté" "$(echo "$PAGE" | grep -c "src=\"/uploads/$OTHER_IMAGE.png\"")" 1
-check "lien vers le post commenté" "$(echo "$PAGE" | grep -c "href=\"/image?id=$OTHER_IMAGE\"")" 1
+check "comment listed" "$(echo "$PAGE" | grep -c '&lt;b&gt;top&lt;/b&gt;')" 1
+check "thumbnail of the commented post" "$(echo "$PAGE" | grep -c "src=\"/uploads/$OTHER_IMAGE.png\"")" 1
+check "link to the commented post" "$(echo "$PAGE" | grep -c "href=\"/image?id=$OTHER_IMAGE\"")" 1
 
-echo "mon profil"
-check "bouton Paramètres" "$(echo "$PAGE" | grep -c 'href="/profile" class="btn')" 1
+echo "my profile"
+check "Settings button" "$(echo "$PAGE" | grep -c 'href="/profile" class="btn')" 1
 OTHER_UUID=$(sql "SELECT uuid FROM users WHERE username = '$OTHER'" | tr -d '[:space:]')
-check "pas de bouton Paramètres chez un autre" "$(page "$OTHER_UUID" | grep -c 'href="/profile" class="btn')" 0
+check "no Settings button on another profile" "$(page "$OTHER_UUID" | grep -c 'href="/profile" class="btn')" 0
 
 finish

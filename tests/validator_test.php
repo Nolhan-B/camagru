@@ -20,57 +20,57 @@ function check(string $label, bool $condition): void
 }
 
 echo "username\n";
-check('accepte lettres, chiffres et _', UserValidator::username('bob_42') === null);
-check('accepte 3 caractères', UserValidator::username('bob') === null);
-check('accepte 30 caractères', UserValidator::username(str_repeat('a', 30)) === null);
-check('refuse 2 caractères', UserValidator::username('bo') !== null);
-check('refuse 31 caractères', UserValidator::username(str_repeat('a', 31)) !== null);
-check('refuse vide', UserValidator::username('') !== null);
-check('refuse espace', UserValidator::username('bob marley') !== null);
-check('refuse HTML', UserValidator::username('<script>') !== null);
-check('refuse accent', UserValidator::username('élodie') !== null);
-check('refuse retour à la ligne final', UserValidator::username("bob\n") !== null);
+check('accepts letters, digits and _', UserValidator::username('bob_42') === null);
+check('accepts 3 characters', UserValidator::username('bob') === null);
+check('accepts 30 characters', UserValidator::username(str_repeat('a', 30)) === null);
+check('rejects 2 characters', UserValidator::username('bo') !== null);
+check('rejects 31 characters', UserValidator::username(str_repeat('a', 31)) !== null);
+check('rejects empty', UserValidator::username('') !== null);
+check('rejects space', UserValidator::username('bob marley') !== null);
+check('rejects HTML', UserValidator::username('<script>') !== null);
+check('rejects accent', UserValidator::username('élodie') !== null);
+check('rejects trailing newline', UserValidator::username("bob\n") !== null);
 
 echo "email\n";
-check('accepte email valide', UserValidator::email('bob@example.com') === null);
-check('refuse sans @', UserValidator::email('bob.example.com') !== null);
-check('refuse vide', UserValidator::email('') !== null);
-check('refuse trop long', UserValidator::email(str_repeat('a', 250) . '@ex.com') !== null);
-check('refuse injection d\'en-tête', UserValidator::email("bob@example.com\r\nBcc: x@y.z") !== null);
+check('accepts valid email', UserValidator::email('bob@example.com') === null);
+check('rejects missing @', UserValidator::email('bob.example.com') !== null);
+check('rejects empty', UserValidator::email('') !== null);
+check('rejects too long', UserValidator::email(str_repeat('a', 250) . '@ex.com') !== null);
+check('rejects header injection', UserValidator::email("bob@example.com\r\nBcc: x@y.z") !== null);
 
 echo "password\n";
-check('accepte mot de passe correct', UserValidator::password('Password1') === null);
-check('refuse 7 caractères', UserValidator::password('Passwo1') !== null);
-check('refuse sans majuscule', UserValidator::password('password1') !== null);
-check('refuse sans minuscule', UserValidator::password('PASSWORD1') !== null);
-check('refuse sans chiffre', UserValidator::password('Password') !== null);
-check('accepte 72 octets', UserValidator::password('Aa1' . str_repeat('x', 69)) === null);
-check('refuse 73 octets', UserValidator::password('Aa1' . str_repeat('x', 70)) !== null);
+check('accepts valid password', UserValidator::password('Password1') === null);
+check('rejects 7 characters', UserValidator::password('Passwo1') !== null);
+check('rejects missing uppercase', UserValidator::password('password1') !== null);
+check('rejects missing lowercase', UserValidator::password('PASSWORD1') !== null);
+check('rejects missing digit', UserValidator::password('Password') !== null);
+check('accepts 72 bytes', UserValidator::password('Aa1' . str_repeat('x', 69)) === null);
+check('rejects 73 bytes', UserValidator::password('Aa1' . str_repeat('x', 70)) !== null);
 
 echo "registration\n";
-check('aucune erreur si tout est valide', UserValidator::registration('bob', 'bob@example.com', 'Password1', 'Password1') === []);
+check('no error when everything is valid', UserValidator::registration('bob', 'bob@example.com', 'Password1', 'Password1') === []);
 $errors = UserValidator::registration('b', 'nope', 'weak', 'other');
-check('une erreur par champ invalide', array_keys($errors) === ['username', 'email', 'password', 'password_confirm']);
-check('erreur si confirmation différente', isset(UserValidator::registration('bob', 'bob@example.com', 'Password1', 'Password2')['password_confirm']));
+check('one error per invalid field', array_keys($errors) === ['username', 'email', 'password', 'password_confirm']);
+check('error when confirmation differs', isset(UserValidator::registration('bob', 'bob@example.com', 'Password1', 'Password2')['password_confirm']));
 
 echo "comment\n";
-check('accepte un commentaire', CommentValidator::content('Belle photo !') === null);
-check('refuse vide', CommentValidator::content('') !== null);
-check('accepte 1000 caractères', CommentValidator::content(str_repeat('a', 1000)) === null);
-check('refuse 1001 caractères', CommentValidator::content(str_repeat('a', 1001)) !== null);
-check('compte les caractères, pas les octets', CommentValidator::content(str_repeat('é', 1000)) === null);
-check('refuse 1001 caractères accentués', CommentValidator::content(str_repeat('é', 1001)) !== null);
-check('refuse UTF-8 invalide', CommentValidator::content("abc\xff") !== null);
-check('accepte HTML (échappé à l\'affichage)', CommentValidator::content('<b>hey</b>') === null);
+check('accepts a comment', CommentValidator::content('Nice photo!') === null);
+check('rejects empty', CommentValidator::content('') !== null);
+check('accepts 1000 characters', CommentValidator::content(str_repeat('a', 1000)) === null);
+check('rejects 1001 characters', CommentValidator::content(str_repeat('a', 1001)) !== null);
+check('counts characters, not bytes', CommentValidator::content(str_repeat('é', 1000)) === null);
+check('rejects 1001 accented characters', CommentValidator::content(str_repeat('é', 1001)) !== null);
+check('rejects invalid UTF-8', CommentValidator::content("abc\xff") !== null);
+check('accepts HTML (escaped on display)', CommentValidator::content('<b>hey</b>') === null);
 
 echo "is_uuid\n";
-check('accepte un uuid v4', is_uuid('0f6b6520-dcd6-4d05-99d6-78d0c61b603a'));
-check('accepte uuid_v4()', is_uuid(uuid_v4()));
-check('refuse vide', !is_uuid(''));
-check('refuse sans tirets', !is_uuid('0f6b6520dcd64d0599d678d0c61b603a'));
-check('refuse caractère hors hexa', !is_uuid('0f6b6520-dcd6-4d05-99d6-78d0c61b603g'));
-check('refuse retour à la ligne final', !is_uuid("0f6b6520-dcd6-4d05-99d6-78d0c61b603a\n"));
-check('refuse injection SQL', !is_uuid("' OR 1=1 --"));
+check('accepts a v4 uuid', is_uuid('0f6b6520-dcd6-4d05-99d6-78d0c61b603a'));
+check('accepts uuid_v4()', is_uuid(uuid_v4()));
+check('rejects empty', !is_uuid(''));
+check('rejects missing dashes', !is_uuid('0f6b6520dcd64d0599d678d0c61b603a'));
+check('rejects non-hex character', !is_uuid('0f6b6520-dcd6-4d05-99d6-78d0c61b603g'));
+check('rejects trailing newline', !is_uuid("0f6b6520-dcd6-4d05-99d6-78d0c61b603a\n"));
+check('rejects SQL injection', !is_uuid("' OR 1=1 --"));
 
-echo PHP_EOL . ($failures === 0 ? "Tous les tests passent.\n" : "$failures test(s) en échec.\n");
+echo PHP_EOL . ($failures === 0 ? "All tests passed.\n" : "$failures test(s) failed.\n");
 exit($failures === 0 ? 0 : 1);

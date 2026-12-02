@@ -144,12 +144,12 @@
             button.setAttribute('aria-pressed', result.liked ? 'true' : 'false');
             if (form.closest('.post')) {
                 button.classList.toggle('is-liked', result.liked);
-                button.title = result.liked ? 'Je n\'aime plus' : 'J\'aime';
+                button.title = result.liked ? 'Unlike' : 'Like';
                 button.textContent = '♥ ' + result.likeCount;
             } else {
                 button.classList.toggle('btn-outline', !result.liked);
-                button.textContent = result.liked ? '♥ Aimé' : '♥ J\'aime';
-                document.querySelector('.like-count').textContent = result.likeCount + ' j\'aime';
+                button.textContent = result.liked ? '♥ Liked' : '♥ Like';
+                document.querySelector('.like-count').textContent = result.likeCount + (result.likeCount === 1 ? ' like' : ' likes');
             }
         }
 
@@ -174,7 +174,7 @@
             post.querySelector('.post-comment-count').textContent = '💬 ' + result.commentCount;
             var more = post.querySelector('.post-more');
             if (more) {
-                more.textContent = 'Voir les ' + result.commentCount + ' commentaires';
+                more.textContent = 'View all ' + result.commentCount + ' comments';
             }
         }
 
@@ -193,7 +193,7 @@
             item.appendChild(meta);
             item.appendChild(element('p', 'comment-content', result.content));
             list.appendChild(item);
-            section.querySelector('h2').textContent = 'Commentaires (' + result.commentCount + ')';
+            section.querySelector('h2').textContent = 'Comments (' + result.commentCount + ')';
         }
 
         function handleResult(form, isLike, result) {
@@ -251,7 +251,7 @@
                 handleResult(form, action === '/image/like', result);
             }).catch(function () {
                 button.disabled = false;
-                showFormError(form, 'Une erreur est survenue. Recharge la page et réessaie.');
+                showFormError(form, 'Something went wrong. Reload the page and try again.');
             });
         });
     }
@@ -275,7 +275,7 @@
             }
             if (copied) {
                 input.parentNode.removeChild(input);
-                button.textContent = 'Lien copié';
+                button.textContent = 'Link copied';
             }
             // Otherwise the selected link stays visible: the user can copy it
         });
@@ -337,10 +337,10 @@
             captureButton.disabled = !ready || mode !== 'webcam' || video.videoWidth === 0;
             publishButton.hidden = mode !== 'photo';
             publishButton.disabled = !ready;
-            publishButton.textContent = sending ? 'Publication…' : 'Publier';
+            publishButton.textContent = sending ? 'Publishing…' : 'Publish';
             byId('retake').hidden = mode !== 'photo';
             byId('retake').disabled = sending;
-            byId('retake').textContent = photoSource === 'file' ? 'Choisir une autre photo' : 'Reprendre';
+            byId('retake').textContent = photoSource === 'file' ? 'Choose another photo' : 'Retake';
             byId('back').hidden = mode === 'choice';
             byId('back').disabled = sending;
             byId('hint').hidden = selected !== null;
@@ -399,7 +399,7 @@
             }).catch(function () {
                 if (current === request) {
                     setMode('choice');
-                    showError('Webcam indisponible ou accès refusé. Tu peux importer une photo à la place.');
+                    showError('Webcam unavailable or access denied. You can upload a photo instead.');
                 }
             });
         }
@@ -438,7 +438,7 @@
             image.onerror = function () {
                 URL.revokeObjectURL(url);
                 if (current === request) {
-                    showError('Ce fichier n\'est pas une image lisible.');
+                    showError('This file is not a readable image.');
                 }
             };
             image.src = url;
@@ -505,7 +505,7 @@
                     })
                     .catch(function () {
                         sending = false;
-                        showError('La publication a échoué. Recharge la page et réessaie.');
+                        showError('Publishing failed. Reload the page and try again.');
                         update();
                     });
             });
@@ -549,7 +549,7 @@
             var deleteForm = event.target;
             var button = deleteForm.querySelector('button');
             event.preventDefault();
-            if (button.disabled || !window.confirm('Supprimer cette photo ?')) {
+            if (button.disabled || !window.confirm('Delete this photo?')) {
                 return;
             }
             button.disabled = true;
@@ -568,7 +568,7 @@
                 });
             }).catch(function () {
                 button.disabled = false;
-                showError('La suppression a échoué. Recharge la page et réessaie.');
+                showError('Deleting failed. Reload the page and try again.');
             });
         });
         window.addEventListener('pagehide', stopWebcam);

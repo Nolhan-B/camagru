@@ -16,7 +16,7 @@ final class AuthController
     public static function showRegister(): void
     {
         self::redirectIfLoggedIn();
-        render('register', ['title' => 'Inscription']);
+        render('register', ['title' => 'Sign up']);
     }
 
     public static function register(): void
@@ -32,10 +32,10 @@ final class AuthController
 
         $errors = UserValidator::registration($username, $email, $password, $confirm);
         if (!isset($errors['username']) && UserRepository::findByUsername($username) !== null) {
-            $errors['username'] = 'Ce nom d\'utilisateur est déjà pris.';
+            $errors['username'] = 'This username is already taken.';
         }
         if (!isset($errors['email']) && UserRepository::findByEmail($email) !== null) {
-            $errors['email'] = 'Cette adresse email est déjà utilisée.';
+            $errors['email'] = 'This email address is already in use.';
         }
         if ($errors !== []) {
             self::renderRegisterForm($errors, $old);
@@ -51,22 +51,22 @@ final class AuthController
             if ($e->getCode() !== self::SQLSTATE_DUPLICATE) {
                 throw $e;
             }
-            self::renderRegisterForm(['global' => 'Ce nom d\'utilisateur ou cet email est déjà utilisé.'], $old);
+            self::renderRegisterForm(['global' => 'This username or email is already in use.'], $old);
             return;
         }
 
         if (!Mailer::sendVerification($email, $username, $token)) {
             http_response_code(500);
             render('message', [
-                'title' => 'Email non envoyé',
-                'message' => 'Ton compte est créé mais l\'email de confirmation n\'a pas pu être envoyé. Réessaie plus tard.',
+                'title' => 'Email not sent',
+                'message' => 'Your account was created but the confirmation email could not be sent. Try again later.',
             ]);
             return;
         }
 
         render('message', [
-            'title' => 'Vérifie tes emails',
-            'message' => "Un lien de confirmation a été envoyé à $email. Clique dessus pour activer ton compte.",
+            'title' => 'Check your emails',
+            'message' => "A confirmation link has been sent to $email. Click it to activate your account.",
         ]);
     }
 
@@ -79,8 +79,8 @@ final class AuthController
 
         if ($user === null) {
             render('message', [
-                'title' => 'Lien invalide',
-                'message' => 'Ce lien de confirmation est invalide ou a déjà été utilisé.',
+                'title' => 'Invalid link',
+                'message' => 'This confirmation link is invalid or has already been used.',
             ]);
             return;
         }
@@ -93,33 +93,33 @@ final class AuthController
                 throw $e;
             }
             render('message', [
-                'title' => 'Adresse déjà utilisée',
-                'message' => 'Cette adresse email est maintenant utilisée par un autre compte.',
+                'title' => 'Address already in use',
+                'message' => 'This email address is now used by another account.',
             ]);
             return;
         }
 
         if ($user->pendingEmail !== null) {
             render('message', [
-                'title' => 'Email modifié',
-                'message' => 'Ta nouvelle adresse email est confirmée.',
+                'title' => 'Email updated',
+                'message' => 'Your new email address is confirmed.',
                 'link' => '/profile',
-                'linkLabel' => 'Retour au profil',
+                'linkLabel' => 'Back to profile',
             ]);
             return;
         }
         render('message', [
-            'title' => 'Compte confirmé',
-            'message' => 'Ton adresse email est confirmée, tu peux maintenant te connecter.',
+            'title' => 'Account confirmed',
+            'message' => 'Your email address is confirmed, you can now log in.',
             'link' => '/login',
-            'linkLabel' => 'Se connecter',
+            'linkLabel' => 'Log in',
         ]);
     }
 
     public static function showResendVerification(): void
     {
         self::redirectIfLoggedIn();
-        render('resend_verification', ['title' => 'Renvoyer le lien']);
+        render('resend_verification', ['title' => 'Resend the link']);
     }
 
     public static function resendVerification(): void
@@ -130,7 +130,7 @@ final class AuthController
         $email = trim(input_string($_POST, 'email'));
         $error = UserValidator::email($email);
         if ($error !== null) {
-            render('resend_verification', ['title' => 'Renvoyer le lien', 'error' => $error, 'oldEmail' => $email]);
+            render('resend_verification', ['title' => 'Resend the link', 'error' => $error, 'oldEmail' => $email]);
             return;
         }
 
@@ -146,15 +146,15 @@ final class AuthController
 
         // Same answer for unknown, unverified and verified emails: no account enumeration
         render('message', [
-            'title' => 'Vérifie tes emails',
-            'message' => 'Si un compte non confirmé est associé à cette adresse, un nouveau lien de confirmation vient d\'y être envoyé.',
+            'title' => 'Check your emails',
+            'message' => 'If an unconfirmed account uses this address, a new confirmation link has just been sent to it.',
         ]);
     }
 
     public static function showLogin(): void
     {
         self::redirectIfLoggedIn();
-        render('login', ['title' => 'Connexion']);
+        render('login', ['title' => 'Log in']);
     }
 
     public static function login(): void
@@ -169,7 +169,7 @@ final class AuthController
         $validUsername = UserValidator::username($username) === null ? $username : '';
 
         if (!LoginAttemptRepository::allow($validUsername, $_SERVER['REMOTE_ADDR'])) {
-            $message = 'Trop de tentatives. Réessaie dans ' . LoginAttemptRepository::WINDOW_MINUTES . ' minutes.';
+            $message = 'Too many attempts. Try again in ' . LoginAttemptRepository::WINDOW_MINUTES . ' minutes.';
             self::renderLoginForm($message, $username);
             return;
         }
@@ -181,12 +181,12 @@ final class AuthController
         $passwordOk = password_verify($password, $hash);
 
         if ($user === null || !$passwordOk) {
-            self::renderLoginForm('Nom d\'utilisateur ou mot de passe incorrect.', $username);
+            self::renderLoginForm('Incorrect username or password.', $username);
             return;
         }
         LoginAttemptRepository::clear($validUsername, $_SERVER['REMOTE_ADDR']);
         if (!$user->isVerified) {
-            self::renderLoginForm('Confirme ton adresse email avant de te connecter.', $username, true);
+            self::renderLoginForm('Confirm your email address before logging in.', $username, true);
             return;
         }
 
@@ -223,13 +223,13 @@ final class AuthController
 
     private static function renderRegisterForm(array $errors, array $old): void
     {
-        render('register', ['title' => 'Inscription', 'errors' => $errors, 'old' => $old]);
+        render('register', ['title' => 'Sign up', 'errors' => $errors, 'old' => $old]);
     }
 
     private static function renderLoginForm(string $error, string $username, bool $unverified = false): void
     {
         render('login', [
-            'title' => 'Connexion',
+            'title' => 'Log in',
             'error' => $error,
             'oldUsername' => $username,
             'unverified' => $unverified,

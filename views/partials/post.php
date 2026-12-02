@@ -16,7 +16,7 @@ $imageLink = '/image?id=' . $image->uuid;
     </header>
 
     <a href="<?= ps($imageLink) ?>" class="post-image">
-        <img src="<?= ps($image->url()) ?>" width="800" height="600" alt="Photo de <?= ps($image->authorUsername) ?>" loading="lazy">
+        <img src="<?= ps($image->url()) ?>" width="800" height="600" alt="Photo by <?= ps($image->authorUsername) ?>" loading="lazy">
     </a>
 
     <div class="post-actions">
@@ -30,12 +30,12 @@ $imageLink = '/image?id=' . $image->uuid;
                 <?php endif; ?>
                 <button type="submit" class="post-like<?= $liked ? ' is-liked' : '' ?>"
                         aria-pressed="<?= $liked ? 'true' : 'false' ?>"
-                        title="<?= $liked ? 'Je n\'aime plus' : 'J\'aime' ?>">♥ <?= $image->likeCount ?></button>
+                        title="<?= $liked ? 'Unlike' : 'Like' ?>">♥ <?= $image->likeCount ?></button>
             </form>
         <?php else: ?>
-            <a href="/login" class="post-like" title="Connecte-toi pour aimer">♥ <?= $image->likeCount ?></a>
+            <a href="/login" class="post-like" title="Log in to like">♥ <?= $image->likeCount ?></a>
         <?php endif; ?>
-        <a href="<?= ps($imageLink) ?>#comments" class="post-comment-count" title="Commentaires">💬 <?= $image->commentCount ?></a>
+        <a href="<?= ps($imageLink) ?>#comments" class="post-comment-count" title="Comments">💬 <?= $image->commentCount ?></a>
     </div>
 
     <?= render_partial('partials/share', ['image' => $image]) ?>
@@ -52,7 +52,7 @@ $imageLink = '/image?id=' . $image->uuid;
     <?php endif; ?>
 
     <?php if ($image->commentCount > count($comments)): ?>
-        <a href="<?= ps($imageLink) ?>#comments" class="post-more">Voir les <?= $image->commentCount ?> commentaires</a>
+        <a href="<?= ps($imageLink) ?>#comments" class="post-more">View all <?= $image->commentCount ?> comments</a>
     <?php endif; ?>
 
     <?php if ($loggedIn): ?>
@@ -64,10 +64,10 @@ $imageLink = '/image?id=' . $image->uuid;
                 <input type="hidden" name="page" value="<?= (int) $page ?>">
             <?php endif; ?>
             <input type="text" name="content" maxlength="<?= CommentValidator::MAX_LENGTH ?>"
-                   placeholder="Ajouter un commentaire…" aria-label="Ajouter un commentaire" required>
-            <button type="submit">Publier</button>
+                   placeholder="Add a comment…" aria-label="Add a comment" required>
+            <button type="submit">Post</button>
         </form>
     <?php else: ?>
-        <p class="post-login"><a href="/login">Connecte-toi</a> pour aimer et commenter.</p>
+        <p class="post-login"><a href="/login">Log in</a> to like and comment.</p>
     <?php endif; ?>
 </article>

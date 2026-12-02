@@ -23,17 +23,17 @@ final class ProfileController
             redirect('/profile');
         }
         if ($error === null && UserRepository::findByUsername($username) !== null) {
-            $error = 'Ce nom d\'utilisateur est déjà pris.';
+            $error = 'This username is already taken.';
         }
         if ($error === null && !self::tryUpdateUsername($user->id, $username)) {
-            $error = 'Ce nom d\'utilisateur est déjà pris.';
+            $error = 'This username is already taken.';
         }
         if ($error !== null) {
             self::renderProfile($user, ['username' => ['username' => $error]], ['username' => $username]);
             return;
         }
 
-        flash('success', 'Nom d\'utilisateur modifié.');
+        flash('success', 'Username updated.');
         redirect('/profile');
     }
 
@@ -49,13 +49,13 @@ final class ProfileController
         // move the account to an attacker's email, then reset the password.
         $errors = array_filter(['email' => UserValidator::email($email)]);
         if (!isset($errors['email']) && $email === $user->email) {
-            $errors['email'] = 'C\'est déjà ton adresse actuelle.';
+            $errors['email'] = 'This is already your current address.';
         }
         if (!isset($errors['email']) && UserRepository::findByEmail($email) !== null) {
-            $errors['email'] = 'Cette adresse email est déjà utilisée.';
+            $errors['email'] = 'This email address is already in use.';
         }
         if (!password_verify($password, $user->passwordHash)) {
-            $errors['current_password'] = 'Mot de passe incorrect.';
+            $errors['current_password'] = 'Incorrect password.';
         }
         if ($errors !== []) {
             self::renderProfile($user, ['email' => $errors], ['email' => $email]);
@@ -65,11 +65,11 @@ final class ProfileController
         $token = bin2hex(random_bytes(32));
         UserRepository::requestEmailChange($user->id, $email, hash('sha256', $token));
         if (!Mailer::sendEmailChange($email, $user->username, $token)) {
-            self::renderProfile($user, ['email' => ['email' => 'L\'email de confirmation n\'a pas pu être envoyé. Réessaie plus tard.']], ['email' => $email]);
+            self::renderProfile($user, ['email' => ['email' => 'The confirmation email could not be sent. Try again later.']], ['email' => $email]);
             return;
         }
 
-        flash('success', "Un lien de confirmation a été envoyé à $email. Ton adresse actuelle reste active en attendant.");
+        flash('success', "A confirmation link has been sent to $email. Your current address stays active in the meantime.");
         redirect('/profile');
     }
 
@@ -84,10 +84,10 @@ final class ProfileController
 
         $errors = array_filter(['password' => UserValidator::password($password)]);
         if ($password !== $confirm) {
-            $errors['password_confirm'] = 'Les mots de passe ne correspondent pas.';
+            $errors['password_confirm'] = 'The passwords do not match.';
         }
         if (!password_verify($current, $user->passwordHash)) {
-            $errors['current_password'] = 'Mot de passe incorrect.';
+            $errors['current_password'] = 'Incorrect password.';
         }
         if ($errors !== []) {
             self::renderProfile($user, ['password' => $errors]);
@@ -96,7 +96,7 @@ final class ProfileController
 
         UserRepository::updatePassword($user->id, password_hash($password, PASSWORD_DEFAULT));
         session_regenerate_id(true);
-        flash('success', 'Mot de passe modifié.');
+        flash('success', 'Password updated.');
         redirect('/profile');
     }
 
@@ -109,7 +109,7 @@ final class ProfileController
         $notify = input_string($_POST, 'notify_comments') === '1';
         UserRepository::updateNotifyComments($user->id, $notify);
 
-        flash('success', $notify ? 'Notifications activées.' : 'Notifications désactivées.');
+        flash('success', $notify ? 'Notifications enabled.' : 'Notifications disabled.');
         redirect('/profile');
     }
 
@@ -133,6 +133,6 @@ final class ProfileController
      */
     private static function renderProfile(User $user, array $errors = [], array $old = []): void
     {
-        render('profile', ['title' => 'Mon profil', 'user' => $user, 'errors' => $errors, 'old' => $old]);
+        render('profile', ['title' => 'My profile', 'user' => $user, 'errors' => $errors, 'old' => $old]);
     }
 }

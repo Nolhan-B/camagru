@@ -28,6 +28,6 @@ fclean: clean
 reset: clean up
 
 .env:
-	@echo ".env manquant : cp .env.example .env puis remplis les mots de passe" && exit 1
+	@echo ".env is missing: cp .env.example .env, then fill in the passwords" && exit 1
 
 .PHONY: all up down re logs ps db clean fclean reset

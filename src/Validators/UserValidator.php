@@ -15,7 +15,7 @@ final class UserValidator
     public static function username(string $username): ?string
     {
         if (preg_match('/^[A-Za-z0-9_]{3,30}$/D', $username) !== 1) {
-            return 'Entre 3 et 30 caractères : lettres, chiffres et _ uniquement.';
+            return 'Between 3 and 30 characters: letters, digits and _ only.';
         }
         return null;
     }
@@ -23,7 +23,7 @@ final class UserValidator
     public static function email(string $email): ?string
     {
         if (strlen($email) > self::EMAIL_MAX_LENGTH || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
-            return 'Adresse email invalide.';
+            return 'Invalid email address.';
         }
         return null;
     }
@@ -31,17 +31,17 @@ final class UserValidator
     public static function password(string $password): ?string
     {
         if (strlen($password) < self::PASSWORD_MIN_LENGTH) {
-            return 'Le mot de passe doit faire au moins 8 caractères.';
+            return 'The password must be at least 8 characters long.';
         }
         if (strlen($password) > self::PASSWORD_MAX_BYTES) {
-            return 'Le mot de passe est trop long (72 octets maximum).';
+            return 'The password is too long (72 bytes maximum).';
         }
         if (
             preg_match('/[A-Z]/', $password) !== 1
             || preg_match('/[a-z]/', $password) !== 1
             || preg_match('/[0-9]/', $password) !== 1
         ) {
-            return 'Il faut au moins une majuscule, une minuscule et un chiffre.';
+            return 'At least one uppercase letter, one lowercase letter and one digit are required.';
         }
         return null;
     }
@@ -58,7 +58,7 @@ final class UserValidator
         ]);
 
         if ($password !== $confirm) {
-            $errors['password_confirm'] = 'Les mots de passe ne correspondent pas.';
+            $errors['password_confirm'] = 'The passwords do not match.';
         }
         return $errors;
     }

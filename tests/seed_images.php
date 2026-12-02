@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-// Fills the gallery with generated images (dev only, the editor does not exist yet).
+// Fills the gallery with generated images (dev only).
 // Usage: docker compose exec php php tests/seed_images.php [count] [username]
 // Without username, uses (and creates if needed) the verified account seed_user / Password1.
 
@@ -20,13 +20,13 @@ const HEIGHT = 600;
 $count = (int) ($argv[1] ?? 8);
 $username = $argv[2] ?? SEED_USERNAME;
 if ($count < 1) {
-    fwrite(STDERR, "count doit être >= 1\n");
+    fwrite(STDERR, "count must be >= 1\n");
     exit(1);
 }
 
 $user = UserRepository::findByUsername($username);
 if ($user === null && $username !== SEED_USERNAME) {
-    fwrite(STDERR, "Utilisateur $username introuvable\n");
+    fwrite(STDERR, "User $username not found\n");
     exit(1);
 }
 if ($user === null) {
@@ -64,7 +64,7 @@ for ($i = 1; $i <= $count; $i++) {
     imagestring($image, 5, 20, HEIGHT - 30, "seed #$i - {$user->username}", $white);
 
     if (!imagepng($image, image_path($uuid))) {
-        fwrite(STDERR, "Impossible d'écrire " . image_path($uuid) . "\n");
+        fwrite(STDERR, "Cannot write " . image_path($uuid) . "\n");
         exit(1);
     }
     imagedestroy($image);
@@ -72,4 +72,4 @@ for ($i = 1; $i <= $count; $i++) {
     echo "$uuid\n";
 }
 
-echo "$count image(s) ajoutée(s) pour {$user->username}\n";
+echo "$count image(s) added for {$user->username}\n";

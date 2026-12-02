@@ -10,7 +10,7 @@
 ?>
 <article class="image-page">
     <figure class="image-full">
-        <img src="<?= ps($image->url()) ?>" width="800" height="600" alt="Photo de <?= ps($image->authorUsername) ?>">
+        <img src="<?= ps($image->url()) ?>" width="800" height="600" alt="Photo by <?= ps($image->authorUsername) ?>">
     </figure>
 
     <div class="image-details">
@@ -25,20 +25,20 @@
                     <input type="hidden" name="csrf" value="<?= ps(get_csrf_token()) ?>">
                     <input type="hidden" name="id" value="<?= ps($image->uuid) ?>">
                     <button type="submit" class="btn btn-small <?= $liked ? '' : 'btn-outline' ?>" aria-pressed="<?= $liked ? 'true' : 'false' ?>">
-                        ♥ <?= $liked ? 'Aimé' : 'J\'aime' ?>
+                        ♥ <?= $liked ? 'Liked' : 'Like' ?>
                     </button>
                 </form>
             <?php endif; ?>
-            <span class="like-count"><?= $image->likeCount ?> j'aime</span>
+            <span class="like-count"><?= $image->likeCount ?> like<?= $image->likeCount === 1 ? '' : 's' ?></span>
         </div>
 
         <?= render_partial('partials/share', ['image' => $image]) ?>
 
         <section id="comments" class="comments">
-            <h2>Commentaires (<?= count($comments) ?>)</h2>
+            <h2>Comments (<?= count($comments) ?>)</h2>
 
             <?php if ($comments === []): ?>
-                <p class="empty-state">Pas encore de commentaire.</p>
+                <p class="empty-state">No comments yet.</p>
             <?php else: ?>
                 <ul class="comment-list">
                     <?php foreach ($comments as $comment): ?>
@@ -58,17 +58,17 @@
                     <input type="hidden" name="csrf" value="<?= ps(get_csrf_token()) ?>">
                     <input type="hidden" name="id" value="<?= ps($image->uuid) ?>">
                     <div class="field">
-                        <label for="content">Ajouter un commentaire</label>
+                        <label for="content">Add a comment</label>
                         <textarea id="content" name="content" rows="3"
                                   maxlength="<?= CommentValidator::MAX_LENGTH ?>" required><?= ps($oldComment) ?></textarea>
                         <?php if ($commentError !== null): ?>
                             <small class="field-error"><?= ps($commentError) ?></small>
                         <?php endif; ?>
                     </div>
-                    <button type="submit" class="btn">Publier</button>
+                    <button type="submit" class="btn">Post</button>
                 </form>
             <?php else: ?>
-                <p class="auth-switch"><a href="/login">Connecte-toi</a> pour aimer et commenter.</p>
+                <p class="auth-switch"><a href="/login">Log in</a> to like and comment.</p>
             <?php endif; ?>
         </section>
     </div>

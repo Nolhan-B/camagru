@@ -10,7 +10,7 @@ check() {
     if [ "$2" = "$3" ]; then
         echo "  ok   $1"
     else
-        echo "  FAIL $1 (attendu $3, obtenu $2)"
+        echo "  FAIL $1 (expected $3, got $2)"
         FAILURES=$((FAILURES + 1))
     fi
 }
@@ -20,13 +20,13 @@ csrf() {
     curl -s -b "$JAR" -c "$JAR" "$BASE$1" | sed -n 's/.*name="csrf" value="\([a-f0-9]*\)".*/\1/p' | head -n 1
 }
 
-# Reads "page + status on the last line", prints the status, or "refus" for a
+# Reads "page + status on the last line", prints the status, or "refused" for a
 # 200 page showing an error (refused forms answer 200, see AuthController)
 result() {
     page=$(cat)
     code=$(printf '%s' "$page" | tail -n 1)
-    if [ "$code" = 200 ] && printf '%s' "$page" | grep -qE 'field-error|alert-error|<h1>(Lien invalide|Adresse déjà utilisée)'; then
-        echo refus
+    if [ "$code" = 200 ] && printf '%s' "$page" | grep -qE 'field-error|alert-error|<h1>(Invalid link|Address already in use)'; then
+        echo refused
     else
         echo "$code"
     fi
@@ -92,9 +92,9 @@ seed_image() {
 finish() {
     echo
     if [ "$FAILURES" -eq 0 ]; then
-        echo "Tous les tests passent."
+        echo "All tests passed."
     else
-        echo "$FAILURES test(s) en échec."
+        echo "$FAILURES test(s) failed."
         exit 1
     fi
 }

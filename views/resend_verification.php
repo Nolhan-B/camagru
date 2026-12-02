@@ -1,6 +1,6 @@
 <section class="auth-card">
-    <h1>Renvoyer le lien</h1>
-    <p class="auth-subtitle">Entre l'adresse utilisée à l'inscription, on t'envoie un nouveau lien de confirmation.</p>
+    <h1>Resend the link</h1>
+    <p class="auth-subtitle">Enter the address you signed up with and we will send you a new confirmation link.</p>
 
     <form method="post" action="/resend-verification" class="form">
         <input type="hidden" name="csrf" value="<?= ps(get_csrf_token()) ?>">
@@ -15,8 +15,8 @@
             <?php endif; ?>
         </div>
 
-        <button type="submit" class="btn btn-block">Renvoyer le lien</button>
+        <button type="submit" class="btn btn-block">Resend the link</button>
     </form>
 
-    <p class="auth-switch"><a href="/login">Retour à la connexion</a></p>
+    <p class="auth-switch"><a href="/login">Back to log in</a></p>
 </section>

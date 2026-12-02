@@ -8,40 +8,40 @@ USER="test_$(date +%s)_$$"
 EMAIL="$USER@example.com"
 PASS="Password1"
 
-echo "inscription"
+echo "registration"
 TOKEN=$(csrf /register)
-check "sans token CSRF -> 403" "$(post /register --data-urlencode "username=$USER")" 403
-check "mot de passe faible -> refus" "$(post /register -d "csrf=$TOKEN" -d "username=$USER" -d "email=$EMAIL" -d "password=weak" -d "password_confirm=weak")" refus
-check "champ en tableau -> refus, pas de crash" "$(post /register -d "csrf=$TOKEN" -d "username[]=x" -d "email=$EMAIL" -d "password=$PASS" -d "password_confirm=$PASS")" refus
-check "inscription valide -> 200" "$(post /register -d "csrf=$TOKEN" -d "username=$USER" -d "email=$EMAIL" --data-urlencode "password=$PASS" --data-urlencode "password_confirm=$PASS")" 200
-check "pseudo déjà pris -> refus" "$(post /register -d "csrf=$TOKEN" -d "username=$USER" -d "email=other_$EMAIL" -d "password=$PASS" -d "password_confirm=$PASS")" refus
+check "no CSRF token -> 403" "$(post /register --data-urlencode "username=$USER")" 403
+check "weak password -> refused" "$(post /register -d "csrf=$TOKEN" -d "username=$USER" -d "email=$EMAIL" -d "password=weak" -d "password_confirm=weak")" refused
+check "array field -> refused, no crash" "$(post /register -d "csrf=$TOKEN" -d "username[]=x" -d "email=$EMAIL" -d "password=$PASS" -d "password_confirm=$PASS")" refused
+check "valid registration -> 200" "$(post /register -d "csrf=$TOKEN" -d "username=$USER" -d "email=$EMAIL" --data-urlencode "password=$PASS" --data-urlencode "password_confirm=$PASS")" 200
+check "username taken -> refused" "$(post /register -d "csrf=$TOKEN" -d "username=$USER" -d "email=other_$EMAIL" -d "password=$PASS" -d "password_confirm=$PASS")" refused
 
-echo "connexion avant confirmation"
+echo "login before confirmation"
 TOKEN=$(csrf /login)
-check "compte non confirmé -> refus" "$(post /login -d "csrf=$TOKEN" -d "username=$USER" -d "password=$PASS")" refus
+check "unconfirmed account -> refused" "$(post /login -d "csrf=$TOKEN" -d "username=$USER" -d "password=$PASS")" refused
 
 echo "confirmation"
 LINK=$(curl -s "$MAILPIT/api/v1/message/latest" | grep -o 'http[^" \\]*/verify?token=[a-f0-9]*' | head -n 1)
-check "lien reçu par email" "$(echo "$LINK" | grep -c "/verify?token=")" 1
+check "link received by email" "$(echo "$LINK" | grep -c "/verify?token=")" 1
 VERIFY_PATH=${LINK#"$BASE"}
-check "token invalide -> refus" "$(status "/verify?token=nope")" refus
-check "lien valide -> 200" "$(curl -s -o /dev/null -w '%{http_code}' "$BASE$VERIFY_PATH")" 200
-check "lien déjà utilisé -> refus" "$(status "$VERIFY_PATH")" refus
+check "invalid token -> refused" "$(status "/verify?token=nope")" refused
+check "valid link -> 200" "$(curl -s -o /dev/null -w '%{http_code}' "$BASE$VERIFY_PATH")" 200
+check "link already used -> refused" "$(status "$VERIFY_PATH")" refused
 
-echo "connexion"
+echo "login"
 TOKEN=$(csrf /login)
-check "mauvais mot de passe -> refus" "$(post /login -d "csrf=$TOKEN" -d "username=$USER" -d "password=Wrong1234")" refus
-check "utilisateur inconnu -> refus" "$(post /login -d "csrf=$TOKEN" -d "username=nobody_$USER" -d "password=$PASS")" refus
+check "wrong password -> refused" "$(post /login -d "csrf=$TOKEN" -d "username=$USER" -d "password=Wrong1234")" refused
+check "unknown user -> refused" "$(post /login -d "csrf=$TOKEN" -d "username=nobody_$USER" -d "password=$PASS")" refused
 SESSION_BEFORE=$(grep PHPSESSID "$JAR" | awk '{print $7}')
-check "bons identifiants -> 302" "$(post /login -d "csrf=$TOKEN" -d "username=$USER" -d "password=$PASS")" 302
+check "correct credentials -> 302" "$(post /login -d "csrf=$TOKEN" -d "username=$USER" -d "password=$PASS")" 302
 SESSION_AFTER=$(grep PHPSESSID "$JAR" | awk '{print $7}')
-check "id de session régénéré" "$([ "$SESSION_BEFORE" != "$SESSION_AFTER" ] && echo yes)" yes
-check "/login redirige une fois connecté" "$(curl -s -o /dev/null -w '%{http_code}' -b "$JAR" "$BASE/login")" 302
+check "session id regenerated" "$([ "$SESSION_BEFORE" != "$SESSION_AFTER" ] && echo yes)" yes
+check "/login redirects once logged in" "$(curl -s -o /dev/null -w '%{http_code}' -b "$JAR" "$BASE/login")" 302
 
-echo "déconnexion"
+echo "logout"
 TOKEN=$(csrf /)
-check "logout sans CSRF -> 403" "$(post /logout -d "csrf=")" 403
+check "logout without CSRF -> 403" "$(post /logout -d "csrf=")" 403
 check "logout -> 302" "$(post /logout -d "csrf=$TOKEN")" 302
-check "/login accessible après logout" "$(curl -s -o /dev/null -w '%{http_code}' -b "$JAR" "$BASE/login")" 200
+check "/login available after logout" "$(curl -s -o /dev/null -w '%{http_code}' -b "$JAR" "$BASE/login")" 200
 
 finish
