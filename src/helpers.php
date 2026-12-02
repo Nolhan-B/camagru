@@ -124,6 +124,20 @@ function take_flash(): ?array
     return is_array($flash) ? $flash : null;
 }
 
+/**
+ * A page number from the request: digits only (no sign, dot or spaces), >= 1.
+ * Returns null otherwise.
+ */
+function parse_page(string $value): ?int
+{
+    if (!ctype_digit($value) || strlen($value) > 9) {
+        return null;
+    }
+    $page = (int) $value;
+
+    return $page >= 1 ? $page : null;
+}
+
 function is_uuid(string $value): bool
 {
     return preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/D', $value) === 1;

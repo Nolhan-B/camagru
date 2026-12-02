@@ -71,7 +71,10 @@ final class ImageController
     private static function backUrl(Image $image, string $imageAnchor = ''): string
     {
         if (input_string($_POST, 'from') === 'feed') {
-            return '/#post-' . $image->uuid;
+            // Back to the page the post was on; only a validated integer goes in the URL
+            $page = parse_page(input_string($_POST, 'page'));
+            $query = $page !== null && $page > 1 ? '?page=' . $page : '';
+            return '/' . $query . '#post-' . $image->uuid;
         }
         return '/image?id=' . $image->uuid . $imageAnchor;
     }

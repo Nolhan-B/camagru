@@ -16,12 +16,18 @@ final class ImageRepository
      *
      * @return Image[]
      */
-    public static function findAll(): array
+    public static function findPage(int $limit, int $offset): array
     {
-        // TODO pagination: the subject requires at least 5 images per page
-        $stmt = Database::get()->query(self::SELECT . ' ORDER BY i.created_at DESC, i.id DESC');
+        // Native prepared statements (no emulation): LIMIT/OFFSET get real integers
+        $stmt = Database::get()->prepare(self::SELECT . ' ORDER BY i.created_at DESC, i.id DESC LIMIT ? OFFSET ?');
+        $stmt->execute([$limit, $offset]);
 
         return array_map([Image::class, 'fromRow'], $stmt->fetchAll());
+    }
+
+    public static function countAll(): int
+    {
+        return (int) Database::get()->query('SELECT COUNT(*) FROM images')->fetchColumn();
     }
 
     /**

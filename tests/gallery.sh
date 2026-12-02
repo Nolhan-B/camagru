@@ -23,10 +23,22 @@ comments() {
 echo "galerie publique"
 check "GET / -> 200" "$(status /)" 200
 check "image listée une seule fois" "$(curl -s "$BASE/" | grep -c "href=\"/image?id=$IMAGE\" class=\"post-image\"")" 1
-check "un post par image" "$(curl -s "$BASE/" | grep -c '<article class="post" id="post-')" "$(sql 'SELECT COUNT(*) FROM images' | tr -d '[:space:]')"
+TOTAL=$(sql 'SELECT COUNT(*) FROM images' | tr -d '[:space:]')
+PER_PAGE=5
+PAGES=$(( (TOTAL + PER_PAGE - 1) / PER_PAGE ))
+check "5 posts max par page" "$(curl -s "$BASE/" | grep -c '<article class="post" id="post-')" "$([ "$TOTAL" -lt $PER_PAGE ] && echo "$TOTAL" || echo $PER_PAGE)"
 FIRST=$(curl -s "$BASE/" | grep -o '/image?id=[0-9a-f-]*' | head -n 1)
 check "la plus récente en premier" "$FIRST" "/image?id=$IMAGE"
 check "fichier servi" "$(status "/uploads/$IMAGE.png")" 200
+
+echo "pagination"
+check "dernière page -> 200" "$(status "/?page=$PAGES")" 200
+check "page après la dernière -> 404" "$(status "/?page=$((PAGES + 1))")" 404
+for bad in 0 -1 abc 2.5 %201 99999999999999999999; do
+    check "page=$bad -> 404" "$(status "/?page=$bad")" 404
+done
+LAST_COUNT=$(curl -s "$BASE/?page=$PAGES" | grep -c '<article class="post" id="post-')
+check "posts de la dernière page" "$LAST_COUNT" "$((TOTAL - (PAGES - 1) * PER_PAGE))"
 
 echo "page image"
 check "image existante -> 200" "$(status "/image?id=$IMAGE")" 200
@@ -105,6 +117,10 @@ check "connecté : formulaire de commentaire dans le post" "$(feed_post | grep -
 check "aucun commentaire : pas de lien « voir »" "$(feed_post | grep -c 'post-more')" 0
 LIKE_REDIRECT=$(curl -s -o /dev/null -w '%{redirect_url}' -b "$JAR" -c "$JAR" -d "csrf=$TOKEN" -d "id=$FEED_IMAGE" -d from=feed "$BASE/image/like")
 check "like depuis le fil -> retour au post" "${LIKE_REDIRECT#"$BASE"}" "/#post-$FEED_IMAGE"
+PAGE_REDIRECT=$(curl -s -o /dev/null -w '%{redirect_url}' -b "$JAR" -c "$JAR" -d "csrf=$TOKEN" -d "id=$FEED_IMAGE" -d from=feed -d page=3 "$BASE/image/like")
+check "like depuis la page 3 -> retour page 3" "${PAGE_REDIRECT#"$BASE"}" "/?page=3#post-$FEED_IMAGE"
+BAD_PAGE_REDIRECT=$(curl -s -o /dev/null -w '%{redirect_url}' -b "$JAR" -c "$JAR" -d "csrf=$TOKEN" -d "id=$FEED_IMAGE" -d from=feed --data-urlencode "page=2#x?evil" "$BASE/image/like")
+check "page invalide -> retour page 1" "${BAD_PAGE_REDIRECT#"$BASE"}" "/#post-$FEED_IMAGE"
 check "like visible dans le fil" "$(feed_post | grep -c 'post-like is-liked')" 1
 check "from inconnu -> page image" "$(curl -s -o /dev/null -w '%{redirect_url}' -b "$JAR" -c "$JAR" -d "csrf=$TOKEN" -d "id=$FEED_IMAGE" -d from=https://evil.example "$BASE/image/like" | sed "s#^$BASE##")" "/image?id=$FEED_IMAGE"
 
