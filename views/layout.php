@@ -4,6 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= ps($title ?? 'Camagru') ?> · Camagru</title>
+    <?php foreach ($data['og'] ?? [] as $property => $value): ?>
+        <meta property="<?= ps($property) ?>" content="<?= ps($value) ?>">
+    <?php endforeach; ?>
     <link rel="icon" href="data:,">
     <link rel="stylesheet" href="/css/style.css">
 </head>

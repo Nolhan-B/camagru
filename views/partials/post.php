@@ -33,10 +33,12 @@ $imageLink = '/image?id=' . $image->uuid;
                         title="<?= $liked ? 'Je n\'aime plus' : 'J\'aime' ?>">♥ <?= $image->likeCount ?></button>
             </form>
         <?php else: ?>
-            <span class="post-like" title="J'aime">♥ <?= $image->likeCount ?></span>
+            <a href="/login" class="post-like" title="Connecte-toi pour aimer">♥ <?= $image->likeCount ?></a>
         <?php endif; ?>
         <a href="<?= ps($imageLink) ?>#comments" class="post-comment-count" title="Commentaires">💬 <?= $image->commentCount ?></a>
     </div>
+
+    <?= render_partial('partials/share', ['image' => $image]) ?>
 
     <?php if ($comments !== []): ?>
         <ul class="post-comments">
@@ -65,5 +67,7 @@ $imageLink = '/image?id=' . $image->uuid;
                    placeholder="Ajouter un commentaire…" aria-label="Ajouter un commentaire" required>
             <button type="submit">Publier</button>
         </form>
+    <?php else: ?>
+        <p class="post-login"><a href="/login">Connecte-toi</a> pour aimer et commenter.</p>
     <?php endif; ?>
 </article>

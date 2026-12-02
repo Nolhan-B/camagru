@@ -68,10 +68,8 @@ final class Mailer
         return self::send($to, 'Nouveau commentaire sur ta photo', $body);
     }
 
-    // APP_URL comes from .env: never build links from the Host header,
-    // an attacker could forge it and get a link to his own domain.
     private static function url(string $path): string
     {
-        return rtrim((string) getenv('APP_URL'), '/') . $path;
+        return absolute_url($path);
     }
 }

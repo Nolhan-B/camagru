@@ -107,6 +107,181 @@
     }
 
     /*
+     * Likes and comments without reloading, in the feed and on the image page.
+     * One listener on the document: posts added by the infinite scroll work too.
+     * Without fetch the forms are submitted normally.
+     */
+    function initAjaxForms() {
+        if (!window.fetch || !window.FormData || !document.documentElement.closest) {
+            return;
+        }
+
+        function element(tag, className, text) {
+            var node = document.createElement(tag);
+            if (className) {
+                node.className = className;
+            }
+            if (text !== undefined) {
+                node.textContent = text; // never innerHTML: user content
+            }
+            return node;
+        }
+
+        function showFormError(form, message) {
+            var box = form.parentNode.querySelector('.ajax-error');
+            if (box) {
+                box.parentNode.removeChild(box);
+            }
+            if (message) {
+                box = element('p', 'ajax-error', message);
+                box.setAttribute('role', 'alert');
+                form.parentNode.insertBefore(box, form);
+            }
+        }
+
+        function updateLike(form, result) {
+            var button = form.querySelector('button');
+            button.setAttribute('aria-pressed', result.liked ? 'true' : 'false');
+            if (form.closest('.post')) {
+                button.classList.toggle('is-liked', result.liked);
+                button.title = result.liked ? 'Je n\'aime plus' : 'J\'aime';
+                button.textContent = '♥ ' + result.likeCount;
+            } else {
+                button.classList.toggle('btn-outline', !result.liked);
+                button.textContent = result.liked ? '♥ Aimé' : '♥ J\'aime';
+                document.querySelector('.like-count').textContent = result.likeCount + ' j\'aime';
+            }
+        }
+
+        function authorLink(result, className) {
+            var link = element('a', className, result.author);
+            link.href = result.authorUrl;
+            return link;
+        }
+
+        function addFeedComment(post, form, result) {
+            var list = post.querySelector('.post-comments');
+            if (!list) {
+                list = element('ul', 'post-comments');
+                post.insertBefore(list, form);
+            }
+            var item = element('li');
+            item.appendChild(authorLink(result, 'post-comment-author'));
+            item.appendChild(document.createTextNode(' '));
+            item.appendChild(element('span', 'post-comment-content', result.content));
+            list.appendChild(item);
+
+            post.querySelector('.post-comment-count').textContent = '💬 ' + result.commentCount;
+            var more = post.querySelector('.post-more');
+            if (more) {
+                more.textContent = 'Voir les ' + result.commentCount + ' commentaires';
+            }
+        }
+
+        function addPageComment(section, result) {
+            var list = section.querySelector('.comment-list');
+            if (!list) {
+                list = element('ul', 'comment-list');
+                section.replaceChild(list, section.querySelector('.empty-state'));
+            }
+            var item = element('li', 'comment');
+            var meta = element('div', 'comment-meta');
+            var time = element('time', '', result.date);
+            time.setAttribute('datetime', result.createdAt);
+            meta.appendChild(authorLink(result, ''));
+            meta.appendChild(time);
+            item.appendChild(meta);
+            item.appendChild(element('p', 'comment-content', result.content));
+            list.appendChild(item);
+            section.querySelector('h2').textContent = 'Commentaires (' + result.commentCount + ')';
+        }
+
+        function handleResult(form, isLike, result) {
+            if (result.redirect) {
+                window.location.href = result.redirect;
+                return;
+            }
+            if (result.error) {
+                showFormError(form, result.error);
+                return;
+            }
+            if (isLike) {
+                updateLike(form, result);
+                return;
+            }
+            var serverError = form.querySelector('.field-error');
+            if (serverError) {
+                serverError.parentNode.removeChild(serverError);
+            }
+            var post = form.closest('.post');
+            if (post) {
+                addFeedComment(post, form, result);
+            } else {
+                addPageComment(form.closest('.comments'), result);
+            }
+            form.elements.content.value = '';
+        }
+
+        document.addEventListener('submit', function (event) {
+            var form = event.target;
+            var action = form.getAttribute('action');
+            if (action !== '/image/like' && action !== '/image/comment') {
+                return;
+            }
+            event.preventDefault();
+            var button = form.querySelector('button');
+            if (button.disabled) {
+                return; // double click
+            }
+            button.disabled = true;
+            showFormError(form, '');
+
+            fetch(action, {
+                method: 'POST',
+                body: new FormData(form),
+                credentials: 'same-origin',
+                headers: { Accept: 'application/json' }
+            }).then(function (response) {
+                if (!response.ok) {
+                    throw new Error('HTTP ' + response.status);
+                }
+                return response.json();
+            }).then(function (result) {
+                button.disabled = false;
+                handleResult(form, action === '/image/like', result);
+            }).catch(function () {
+                button.disabled = false;
+                showFormError(form, 'Une erreur est survenue. Recharge la page et réessaie.');
+            });
+        });
+    }
+
+    function initShareCopy() {
+        // execCommand: the Clipboard API needs HTTPS and a recent browser
+        document.addEventListener('click', function (event) {
+            var button = event.target;
+            if (!button.classList || !button.classList.contains('share-copy')) {
+                return;
+            }
+            var input = document.createElement('input');
+            input.value = button.getAttribute('data-url');
+            button.parentNode.appendChild(input);
+            input.select();
+            var copied = false;
+            try {
+                copied = document.execCommand('copy');
+            } catch (e) {
+                copied = false;
+            }
+            if (copied) {
+                input.parentNode.removeChild(input);
+                button.textContent = 'Lien copié';
+            }
+            // Otherwise the selected link stays visible: the user can copy it
+        });
+    }
+
+    /*
      * Photo editor: choose a source (webcam or file), preview it with the
      * overlay on top, then publish. Both sources end up in the same 800x600
      * canvas, sent as the "photo" file. The overlay here is only a preview:
@@ -284,7 +459,7 @@
         }
 
         // The server redirects to /editor: take the message and thumbnails from that page
-        function showResult(html, url) {
+        function showResult(html, url, keepMode) {
             var doc = new DOMParser().parseFromString(html, 'text/html');
             var photos = doc.getElementById('editor-photos');
             if (!photos) {
@@ -302,7 +477,7 @@
             }
             byId('photos').innerHTML = photos.innerHTML;
             // Keep the photo on screen after an error, so the user can retry
-            if (!flash || !flash.classList.contains('alert-error')) {
+            if (!keepMode && (!flash || !flash.classList.contains('alert-error'))) {
                 setMode('choice');
             }
         }
@@ -371,9 +546,30 @@
             }
         });
         byId('photos').addEventListener('submit', function (event) {
-            if (!window.confirm('Supprimer cette photo ?')) {
-                event.preventDefault();
+            var deleteForm = event.target;
+            var button = deleteForm.querySelector('button');
+            event.preventDefault();
+            if (button.disabled || !window.confirm('Supprimer cette photo ?')) {
+                return;
             }
+            button.disabled = true;
+            showError('');
+            fetch(deleteForm.getAttribute('action'), {
+                method: 'POST',
+                body: new FormData(deleteForm),
+                credentials: 'same-origin'
+            }).then(function (response) {
+                if (!response.ok) {
+                    throw new Error('HTTP ' + response.status);
+                }
+                return response.text().then(function (html) {
+                    // A photo being prepared stays on screen
+                    showResult(html, response.url, true);
+                });
+            }).catch(function () {
+                button.disabled = false;
+                showError('La suppression a échoué. Recharge la page et réessaie.');
+            });
         });
         window.addEventListener('pagehide', stopWebcam);
 
@@ -381,5 +577,7 @@
     }
 
     initInfiniteScroll();
+    initAjaxForms();
+    initShareCopy();
     initEditor();
 })();

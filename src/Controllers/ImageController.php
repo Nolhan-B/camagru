@@ -22,7 +22,13 @@ final class ImageController
         if ($image === null) {
             not_found();
         }
-        LikeRepository::toggle($user->id, $image->id);
+        $liked = LikeRepository::toggle($user->id, $image->id);
+        if (wants_json()) {
+            json_response([
+                'liked' => $liked,
+                'likeCount' => ImageRepository::findByUuid($image->uuid)?->likeCount ?? 0,
+            ]);
+        }
         redirect(self::backUrl($image));
     }
 
@@ -39,6 +45,9 @@ final class ImageController
         $content = trim(input_string($_POST, 'content'));
         $error = CommentValidator::content($content);
         if ($error !== null) {
+            if (wants_json()) {
+                json_response(['error' => $error]);
+            }
             http_response_code(422);
             self::renderImage($image, $error, $content);
             return;
@@ -46,6 +55,19 @@ final class ImageController
 
         CommentRepository::create($image->id, $user->id, $content);
         self::notifyAuthor($image, $user, $content);
+
+        if (wants_json()) {
+            // Raw text: app.js inserts it with textContent, never as HTML
+            $now = date('Y-m-d H:i:s');
+            json_response([
+                'author' => $user->username,
+                'authorUrl' => '/users?id=' . $user->uuid,
+                'content' => $content,
+                'createdAt' => $now,
+                'date' => format_date($now),
+                'commentCount' => ImageRepository::findByUuid($image->uuid)?->commentCount ?? 0,
+            ]);
+        }
 
         flash('success', 'Commentaire publié.');
         redirect(self::backUrl($image, '#comments'));
@@ -108,6 +130,14 @@ final class ImageController
         $user = current_user();
         render('image', [
             'title' => 'Photo de ' . $image->authorUsername,
+            // Open Graph: the preview social networks show for a shared link
+            'og' => [
+                'og:type' => 'article',
+                'og:site_name' => 'Camagru',
+                'og:title' => 'Photo de ' . $image->authorUsername . ' sur Camagru',
+                'og:url' => absolute_url('/image?id=' . $image->uuid),
+                'og:image' => absolute_url($image->url()),
+            ],
             'image' => $image,
             'comments' => CommentRepository::findByImage($image->id),
             'liked' => $user !== null && LikeRepository::exists($user->id, $image->id),

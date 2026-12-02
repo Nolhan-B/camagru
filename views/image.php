@@ -32,6 +32,8 @@
             <span class="like-count"><?= $image->likeCount ?> j'aime</span>
         </div>
 
+        <?= render_partial('partials/share', ['image' => $image]) ?>
+
         <section id="comments" class="comments">
             <h2>Commentaires (<?= count($comments) ?>)</h2>
 

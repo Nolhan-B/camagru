@@ -100,9 +100,37 @@ function require_login(): User
     $user = current_user();
     if ($user === null) {
         flash('error', 'Connecte-toi pour accéder à cette page.');
+        if (wants_json()) {
+            // fetch() would follow a redirect silently: let app.js change the page
+            json_response(['redirect' => '/login']);
+        }
         redirect('/login');
     }
     return $user;
+}
+
+/**
+ * True for the requests sent by app.js; plain forms keep working with redirects.
+ */
+function wants_json(): bool
+{
+    return ($_SERVER['HTTP_ACCEPT'] ?? '') === 'application/json';
+}
+
+function json_response(array $data): never
+{
+    header('Content-Type: application/json; charset=UTF-8');
+    echo json_encode($data, JSON_THROW_ON_ERROR);
+    exit();
+}
+
+/**
+ * APP_URL comes from .env: never build links from the Host header, an
+ * attacker could forge it and get a link to his own domain.
+ */
+function absolute_url(string $path): string
+{
+    return rtrim((string) getenv('APP_URL'), '/') . $path;
 }
 
 /**

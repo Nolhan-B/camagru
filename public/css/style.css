@@ -698,6 +698,50 @@ button.post-like:hover,
     color: var(--muted-foreground);
 }
 
+.post-login {
+    margin: 12px 16px 0;
+    color: var(--muted-foreground);
+    font-size: 0.875rem;
+}
+
+.ajax-error {
+    margin: 8px 16px;
+    color: var(--destructive);
+    font-size: 0.8125rem;
+}
+
+.share {
+    margin: 8px 16px 0;
+    color: var(--muted-foreground);
+    font-size: 0.875rem;
+}
+
+.image-details .share {
+    margin: 12px 0 0;
+}
+
+.share summary {
+    cursor: pointer;
+}
+
+.share-links {
+    display: flex;
+    flex-wrap: wrap;
+    padding-top: 6px;
+}
+
+.share-links a,
+.share-copy {
+    margin: 0 16px 4px 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--foreground);
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
 /* Room at the bottom when there is no comment form (visitors) */
 .post > :last-child:not(form) {
     margin-bottom: 12px;
