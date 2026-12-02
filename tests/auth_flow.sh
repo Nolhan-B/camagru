@@ -4,7 +4,7 @@
 
 . "$(dirname "$0")/lib.sh"
 
-USER="test_$(date +%s)"
+USER="test_$(date +%s)_$$"
 EMAIL="$USER@example.com"
 PASS="Password1"
 
