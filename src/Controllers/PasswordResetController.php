@@ -57,7 +57,8 @@ final class PasswordResetController
         $password = input_string($_POST, 'password');
         $confirm = input_string($_POST, 'password_confirm');
 
-        if (self::findUserByToken($token) === null) {
+        $user = self::findUserByToken($token);
+        if ($user === null) {
             self::renderInvalidLink();
             return;
         }
@@ -78,6 +79,9 @@ final class PasswordResetController
             self::renderInvalidLink();
             return;
         }
+
+        // Failed guesses before the reset must not block the new password
+        LoginAttemptRepository::clear($user->username, $_SERVER['REMOTE_ADDR']);
 
         render('message', [
             'title' => 'Mot de passe modifié',

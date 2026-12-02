@@ -164,7 +164,17 @@ final class AuthController
         $username = trim(input_string($_POST, 'username'));
         $password = input_string($_POST, 'password');
 
-        $user = $username !== '' ? UserRepository::findByUsername($username) : null;
+        // A malformed username can't exist: all of them share the '' counter
+        $validUsername = UserValidator::username($username) === null ? $username : '';
+
+        if (!LoginAttemptRepository::allow($validUsername, $_SERVER['REMOTE_ADDR'])) {
+            // 200 and not 429: Chrome logs every 4xx page in the console
+            $message = 'Trop de tentatives. Réessaie dans ' . LoginAttemptRepository::WINDOW_MINUTES . ' minutes.';
+            self::renderLoginForm($message, $username, 200);
+            return;
+        }
+
+        $user = $validUsername !== '' ? UserRepository::findByUsername($validUsername) : null;
         // Always run password_verify, even for an unknown user: otherwise the
         // response time tells an attacker which usernames exist.
         $hash = $user?->passwordHash ?? self::DUMMY_HASH;
@@ -174,6 +184,7 @@ final class AuthController
             self::renderLoginForm('Nom d\'utilisateur ou mot de passe incorrect.', $username, 401);
             return;
         }
+        LoginAttemptRepository::clear($validUsername, $_SERVER['REMOTE_ADDR']);
         if (!$user->isVerified) {
             self::renderLoginForm('Confirme ton adresse email avant de te connecter.', $username, 403, true);
             return;

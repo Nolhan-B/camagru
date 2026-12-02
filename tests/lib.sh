@@ -86,3 +86,6 @@ finish() {
         exit 1
     fi
 }
+
+# All tests share one IP: failed logins of previous runs must not add up
+sql "DELETE FROM login_attempts"

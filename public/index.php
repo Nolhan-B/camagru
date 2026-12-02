@@ -13,6 +13,7 @@ require __DIR__ . '/../src/Repositories/UserRepository.php';
 require __DIR__ . '/../src/Repositories/ImageRepository.php';
 require __DIR__ . '/../src/Repositories/LikeRepository.php';
 require __DIR__ . '/../src/Repositories/CommentRepository.php';
+require __DIR__ . '/../src/Repositories/LoginAttemptRepository.php';
 require __DIR__ . '/../src/Validators/UserValidator.php';
 require __DIR__ . '/../src/Validators/CommentValidator.php';
 require __DIR__ . '/../src/Mailer.php';
