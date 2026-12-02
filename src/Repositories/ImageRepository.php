@@ -61,4 +61,16 @@ final class ImageRepository
 
         return (int) $db->lastInsertId();
     }
+
+    /**
+     * Deletes the image only if it belongs to the user: ownership is checked by
+     * the query itself. Likes and comments go with it (ON DELETE CASCADE).
+     */
+    public static function deleteOwned(string $uuid, int $userId): bool
+    {
+        $stmt = Database::get()->prepare('DELETE FROM images WHERE uuid = ? AND user_id = ?');
+        $stmt->execute([$uuid, $userId]);
+
+        return $stmt->rowCount() === 1;
+    }
 }

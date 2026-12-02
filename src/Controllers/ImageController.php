@@ -51,6 +51,25 @@ final class ImageController
         redirect(self::backUrl($image, '#comments'));
     }
 
+    public static function delete(): void
+    {
+        $user = require_login();
+        csrf_check();
+
+        $uuid = input_string($_POST, 'id');
+        // Same 404 for an unknown image and for someone else's
+        if (!is_uuid($uuid) || !ImageRepository::deleteOwned($uuid, $user->id)) {
+            not_found();
+        }
+        $path = image_path($uuid);
+        if (is_file($path)) {
+            unlink($path);
+        }
+
+        flash('success', 'Photo supprimée.');
+        redirect('/editor');
+    }
+
     private static function notifyAuthor(Image $image, User $commenter, string $content): void
     {
         $author = UserRepository::findById($image->userId);

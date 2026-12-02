@@ -16,18 +16,23 @@ require __DIR__ . '/../src/Repositories/CommentRepository.php';
 require __DIR__ . '/../src/Validators/UserValidator.php';
 require __DIR__ . '/../src/Validators/CommentValidator.php';
 require __DIR__ . '/../src/Mailer.php';
+require __DIR__ . '/../src/ImageComposer.php';
 require __DIR__ . '/../src/Controllers/AuthController.php';
 require __DIR__ . '/../src/Controllers/PasswordResetController.php';
 require __DIR__ . '/../src/Controllers/ProfileController.php';
 require __DIR__ . '/../src/Controllers/GalleryController.php';
 require __DIR__ . '/../src/Controllers/ImageController.php';
 require __DIR__ . '/../src/Controllers/UserController.php';
+require __DIR__ . '/../src/Controllers/EditorController.php';
 
 $routes = [
     'GET /' => [GalleryController::class, 'index'],
     'GET /image' => [ImageController::class, 'show'],
     'POST /image/like' => [ImageController::class, 'toggleLike'],
     'POST /image/comment' => [ImageController::class, 'comment'],
+    'POST /image/delete' => [ImageController::class, 'delete'],
+    'GET /editor' => [EditorController::class, 'show'],
+    'POST /editor' => [EditorController::class, 'create'],
     'GET /users' => [UserController::class, 'show'],
     'GET /register' => [AuthController::class, 'showRegister'],
     'POST /register' => [AuthController::class, 'register'],
